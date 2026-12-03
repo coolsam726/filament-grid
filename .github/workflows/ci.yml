@@ -19,15 +19,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # composer.json requires php: >=8.2 <8.6.
-        php: ["8.2", "8.3", "8.4", "8.5"]
+        # composer.json requires php: ^8.2. 8.7 is not released.
+        php: ["8.2", "8.3", "8.4", "8.5", "8.6"]
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@e8d43d139fbfbe401c32ef3a3a32e14075f20122 # v2
         with:
           php-version: ${{ matrix.php }}
           extensions: bcmath, curl, dom, fileinfo, intl, libxml, mbstring, pcntl, pdo, pdo_sqlite, sqlite, zip
@@ -58,7 +58,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@e8d43d139fbfbe401c32ef3a3a32e14075f20122 # v2
         with:
           php-version: "8.5"
           extensions: bcmath, curl, dom, fileinfo, intl, libxml, mbstring, pcntl, pdo, pdo_sqlite, sqlite, zip
