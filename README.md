@@ -1,6 +1,6 @@
 # Filament Grid
 
-An Odoo-style list grid for Filament v4 and v5. It is a separate grid, not a patch of Filament tables: a list page renders this grid instead of a table, and the same columns drive an editable `GridField` (has-many, has-one, or belongs-to-many) and a read-only `GridEntry`. Lists can be inline-editable or read-only, with grouping, filters, search, sort, optional columns, column resize, drag-to-reorder columns, drag-handle row reorder, pinned columns, and multi-edit. `GridField` edits related lines inside a form. `GridEntry` shows the same columns read-only. Mobile cards are opt-in. Column visibility, column order, column widths, and page size are remembered per user per grid.
+An Odoo-style list grid for Filament v4 and v5. A list page renders this grid instead of a table. The same columns drive an editable `GridField` and a read-only `GridEntry`.
 
 [![Packagist Version](https://img.shields.io/packagist/v/coolsam/filament-grid?style=for-the-badge&logo=packagist&logoColor=white&labelColor=1e2340&color=5b5bf0)](https://packagist.org/packages/coolsam/filament-grid)
 [![Packagist Downloads](https://img.shields.io/packagist/dt/coolsam/filament-grid?style=for-the-badge&logo=packagist&logoColor=white&labelColor=1e2340&color=4545d8)](https://packagist.org/packages/coolsam/filament-grid)
@@ -71,9 +71,11 @@ composer require coolsam/filament-grid:@dev
 
 ## List page
 
-Use `HasGridListing` on the resource's list page. It replaces the table in the page body with the grid and applies the resource query, create permission, create URL, edit and delete permissions, and record URL before your configuration runs.
+`HasGridListing` replaces the table on the resource list page. Define the grid as `OrderResource::grid()`. A `grid()` method on the page is used on its own; call the resource method when the page should start from it.
 
-Define the grid as `OrderResource::grid(Grid $grid): Grid`, or as `grid()` on the list page. A page method is used on its own. The resource method runs only when the page calls it.
+### Replacing the table
+
+The list page renders the grid in the page body and applies the resource query, create permission, create URL, edit and delete permissions, and record URL before your configuration runs.
 
 ```php
 use Coolsam\FilamentGrid\Concerns\HasGridListing;
@@ -85,169 +87,291 @@ class ListOrders extends ListRecords
 }
 ```
 
-```php
-use Coolsam\FilamentGrid\Actions\BulkAction;
-use Coolsam\FilamentGrid\Actions\RecordAction;
-use Coolsam\FilamentGrid\Columns\BadgeColumn;
-use Coolsam\FilamentGrid\Columns\BelongsToColumn;
-use Coolsam\FilamentGrid\Columns\BooleanColumn;
-use Coolsam\FilamentGrid\Columns\DateColumn;
-use Coolsam\FilamentGrid\Columns\MoneyColumn;
-use Coolsam\FilamentGrid\Columns\PriorityColumn;
-use Coolsam\FilamentGrid\Columns\TagsColumn;
-use Coolsam\FilamentGrid\Columns\TextColumn;
-use Coolsam\FilamentGrid\Filters\Filter;
-use Coolsam\FilamentGrid\Grid;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
+![Orders list grid](docs/images/list-grid.png)
 
-public static function grid(Grid $grid): Grid
-{
-    return $grid
-        ->editable()
-        ->reorderable('sort')
-        ->cards()
-        ->columns([
-            TextColumn::make('number')->required()->searchable()->sortable(),
-            BelongsToColumn::make('customer')->searchable()->sortable()->groupable(),
-            BadgeColumn::make('status')
-                ->options(['draft' => 'Draft', 'sent' => 'Sent', 'paid' => 'Paid'])
-                ->colors(['paid' => 'success'])
-                ->groupable()
-                ->searchable(),
-            MoneyColumn::make('total')->currency('USD')->sum(),
-            BooleanColumn::make('urgent')->toggle(),
-            PriorityColumn::make('priority'),
-            DateColumn::make('ordered_on')->optional(hidden: true)->groupable(),
-            TagsColumn::make('tags'),
-        ])
-        ->filters([
-            Filter::make('draft')->group('state')->query(fn (Builder $query) => $query->where('status', 'draft')),
-            Filter::make('paid')->group('state')->query(fn (Builder $query) => $query->where('status', 'paid')),
-            Filter::make('urgent')->query(fn (Builder $query) => $query->where('urgent', true)),
-        ])
-        ->bulkActions([
-            BulkAction::delete(),
-        ])
-        ->recordActions([
-            RecordAction::make('view')
-                ->icon('heroicon-o-eye')
-                ->url(fn (Model $record): string => static::getUrl('view', ['record' => $record])),
-            RecordAction::delete(),
-        ]);
-}
-```
+### Page size
 
-A page-level override starts from the resource method when you call it:
+The size menu defaults to 10, 15, and 20. The user's choice is remembered when it is still one of the offered sizes. Field grids and infolist entries do not page. An empty `perPageOptions()` hides the menu.
 
 ```php
-use Coolsam\FilamentGrid\Grid;
-
 public function grid(Grid $grid): Grid
 {
-    return OrderResource::grid($grid)->perPage(20);
+    return OrderResource::grid($grid)->perPage(10)->perPageOptions([10, 15, 20]);
 }
 ```
 
-`->editable()` turns on inline editing. New rows are added at the bottom. Pass `Coolsam\FilamentGrid\Enums\NewRowPosition::Top` to `editable()`, or call `newRowPosition()`, to add them at the top.
+![Page size](docs/images/list-page-size.png)
 
-Leave the grid non-editable for a read-only list. Search, filters, grouping, and sort still run on the server.
+### Search
 
-`->reorderable('sort')` shows a drag handle and stores the order in that integer column. The column name defaults to `sort`. Dragging is available while the list is sorted by sequence. Sorting by another column disables the handle until the list is back on sequence order.
+Type a term, then pick one searchable column. The next term replaces that facet.
 
-`->cards()` renders each record as a card at viewports up to 640px. Wider screens keep the table.
+```php
+TextColumn::make('number')->searchable(),
+BelongsToColumn::make('customer')->searchable(),
+BadgeColumn::make('status')->searchable(),
+```
 
-`->cardTitle('number')` picks the heading. Otherwise the first visible text, badge, or belongs-to column is used. `->cardHidden()` on a column leaves it out of the card body.
+![Search one column](docs/images/list-search.png)
 
-Search adds a facet for one searchable column at a time: type a term, then choose the column.
+### Filters
 
-Filters in the same `group()` are OR. Filters in different groups are AND. `->default()` on a filter selects it initially.
+Filters in the same `group()` are OR. Filters in different groups are AND. `default()` selects a filter initially.
 
-`->groupable()` columns appear under Group By. Date columns that include a calendar date can group by year, month, or day. `->defaultGroup('status')` and `->defaultSort('number')` set the initial view.
+```php
+use Coolsam\FilamentGrid\Filters\Filter;
+use Illuminate\Database\Eloquent\Builder;
+
+Filter::make('urgent')->query(fn (Builder $query) => $query->where('is_urgent', true)),
+Filter::make('pending')->group('status')->query(fn (Builder $query) => $query->where('status', 'pending')),
+Filter::make('processing')->group('status')->query(fn (Builder $query) => $query->where('status', 'processing')),
+```
+
+![Urgent filter](docs/images/list-filters.png)
+
+### Grouping
+
+`groupable()` columns appear under Group by. `defaultGroup('status')` opens on that column. A date column that includes a calendar date can group by year, month, or day.
+
+```php
+BadgeColumn::make('status')
+    ->options([
+        'pending' => 'Pending',
+        'processing' => 'Processing',
+        'shipped' => 'Shipped',
+        'completed' => 'Completed',
+        'cancelled' => 'Cancelled',
+    ])
+    ->groupable(),
+```
+
+![Grouped by status](docs/images/list-grouping.png)
+
+### Sorting
+
+`sortable()` sends the sort to the server. `defaultSort('total')` sets the initial column. Drag-handle reordering works while the list is sorted by its sequence column.
+
+```php
+MoneyColumn::make('total')->currency('USD')->sortable()->sum(),
+```
+
+![Total sorted ascending](docs/images/list-sorting.png)
+
+### Record actions
+
+`url()` is a link. `action()` runs on the server for that record. Omitting `recordActions()` lets the list page add View, Edit, and Delete when the policy allows them. Passing `recordActions()` replaces that list, including an empty array.
+
+```php
+use Coolsam\FilamentGrid\Actions\RecordAction;
+
+->recordActions([
+    RecordAction::make('view')->label('View')->icon('heroicon-o-eye')
+        ->url(fn (Order $record): string => OrderResource::getUrl('view', ['record' => $record])),
+    RecordAction::make('edit')->label('Edit')->icon('heroicon-o-pencil-square')
+        ->url(fn (Order $record): string => OrderResource::getUrl('edit', ['record' => $record])),
+])
+```
+
+![View and Edit](docs/images/list-record-actions.png)
+
+### Cards
+
+`cards()` renders each record as a card at viewports up to 640px. Wider screens keep the table. `cardTitle('number')` picks the heading. Otherwise the first visible text, badge, or belongs-to column is used.
+
+```php
+return $grid->cards()->cardTitle('number');
+```
+
+![Order cards](docs/images/list-cards.png)
+
+### Bulk actions
 
 The Actions menu runs `BulkAction`s against the selection. `BulkAction::delete()` deletes the selected records the user is allowed to delete. A custom action receives the selected `$records`.
 
-`->multiEdit()` is on when the grid is editable and selectable. Editing a cell with several rows selected asks for confirmation, then writes that column on each selected record. `multiEdit(false)` turns it off.
+```php
+use Coolsam\FilamentGrid\Actions\BulkAction;
 
-If you omit `recordActions()`, the list page adds View and Edit when the resource has those pages and the policy allows them, and Delete when `canDeleteAny()` is true. Passing `recordActions()` replaces that list, including an empty array.
+->bulkActions([
+    BulkAction::delete(),
+])
+```
 
-`url()` is a link. `action()` runs on the server for that record. `RecordAction::delete()` deletes one record when `canDeleteRecord()` allows it. The icons `heroicon-o-eye`, `heroicon-o-pencil-square`, and `heroicon-o-trash` are drawn in the menu.
+![Bulk delete](docs/images/list-bulk-actions.png)
 
-A generated list page often still has `CreateAction::make()` in `getHeaderActions()`. That header button stays. The grid has its own New button. Remove the header action when you only want the one in the grid.
+### Column order
+
+Columns start in the order you pass them. Drag a header to move one. The handle, the checkbox, and the trailing action column stay put, and the new order is remembered.
+
+```php
+->columns([
+    TextColumn::make('number'),
+    BelongsToColumn::make('customer'),
+    BadgeColumn::make('status')->options([
+        'pending' => 'Pending',
+        'shipped' => 'Shipped',
+        'completed' => 'Completed',
+    ]),
+])
+```
+
+![Dragging a column](docs/images/list-column-reorder.png)
+
+### Reordering rows
+
+`reorderable('sort')` shows a drag handle and stores the order in that integer column. The column name defaults to `sort`. Dragging is available while the list is sorted by sequence.
+
+```php
+return $grid->reorderable('sort');
+```
+
+![Row drag handles](docs/images/list-reorder-rows.png)
+
+### New opens the create page
+
+`editable(false)` keeps the list read-only. New still shows, and `HasGridListing` points it at the resource create page when `canCreate()` passes. `creatable(false)` hides New. A header `CreateAction` on the page is a separate button.
+
+```php
+return $grid->editable(false);
+```
+
+![New](docs/images/list-new.png)
+
+### Inline editing
+
+`editable()` inserts a row when you press New. New rows land at the bottom. Pass `NewRowPosition::Top` to `editable()`, or call `newRowPosition()`, to add them at the top. The cloud button commits the row.
+
+```php
+use Coolsam\FilamentGrid\Enums\NewRowPosition;
+
+return $grid->editable(); // or ->editable(NewRowPosition::Top)
+```
+
+![New row on the list](docs/images/list-inline.png)
+
+### Multi-edit
+
+Multi-edit is on when the grid is editable and selectable. Editing a cell with several rows selected asks before writing that column on each selected record. Nothing is saved until you confirm. `multiEdit(false)` turns it off.
+
+```php
+return $grid->editable()->multiEdit();
+```
+
+![Confirm a multi-edit](docs/images/list-multi-edit.png)
+
+### Optional columns
+
+`optional()` adds the column to the optional-columns menu. `optional(hidden: true)` starts hidden. The choice is remembered with the column order and widths.
+
+```php
+PriorityColumn::make('priority')->optional(),
+BooleanColumn::make('is_urgent')->label('Urgent')->toggle()->optional(),
+DateColumn::make('created_at')->time()->optional(hidden: true),
+```
+
+![Optional columns](docs/images/list-optional-columns.png)
 
 ## Form
 
-`GridField` edits a has-many, has-one, or belongs-to-many relationship inside a form. Lines stay in the form state and are written to the relationship when the form is saved. The field name is the relationship name when you call `relationship()` with no arguments. Any other relationship type throws.
+`GridField` edits a has-many, has-one, or belongs-to-many relationship inside a form. Lines stay in the form state and are written when the parent form is saved. The field name is the relationship name when you call `relationship()` with no arguments.
 
-A belongs-to-many loads the related records, including pivot attributes that match grid columns.
+### Placing a grid
 
-Saving creates new related records and attaches them, updates existing ones, and detaches lines that were removed. The related record stays in the database.
-
-`reorderable()` writes the position onto the pivot. Other pivot columns that match a grid column (other than the foreign keys or the order column) are filled from the row.
+Put the field on the order form and point it at `lines`. Any other relationship type throws. The columns are the same classes the list page uses.
 
 ```php
-use Coolsam\FilamentGrid\Columns\MoneyColumn;
-use Coolsam\FilamentGrid\Columns\NumberColumn;
-use Coolsam\FilamentGrid\Columns\TextColumn;
 use Coolsam\FilamentGrid\Forms\GridField;
 
 GridField::make('lines')
     ->label('Order lines')
     ->relationship()
-    ->reorderable()
-    ->gridColumns([
-        TextColumn::make('description')->required(),
-        NumberColumn::make('quantity')->integer(),
-        MoneyColumn::make('price')->currency('USD'),
-    ]);
+    ->reorderable('sort')
+    ->gridColumns(OrderForm::lineColumns());
 ```
 
-`reorderable()` uses the `sort` column. Dragging updates the form state. The integer is stored when the form is saved: on the related model for a has-many, on the pivot for a belongs-to-many.
+![Order lines on the form](docs/images/forms-relationship.png)
 
-`filters()` takes the same `Filter::make()->query()` list as a page grid. The field has no fetch endpoint, so each loaded row is tagged with the filter names it matches and the browser applies them.
+### Adding a line
 
-Toggling a filter commits the row that is mid-edit first. If that commit fails, the draft stays and the filter does not change. A new unsaved line stays visible.
-
-`autosave()` is off by default. Turn it on with `->autosave()` (800ms), `->autosave(1500)`, or a closure that returns the delay in milliseconds.
-
-After the user pauses, the line is validated and committed into the form state. The parent record stays unsaved until the form is submitted. `Ctrl+S` or `Cmd+S` saves the current row and submits the parent form, the same submit as the page's Save button.
-
-On its own, the field is wrapped in an Odoo-style notebook: one underlined tab carrying the field label, with the grid flush in the panel. `->notebook(false)` renders the field without that tab. Inside a `Notebook` tab the inner strip is skipped automatically.
-
-`addable(false)` and `deletable(false)` hide "Add a line" and the row delete button. `minimumRows()` pads the empty area (the default is 3).
-
-An editable field leaves out the search toolbar unless it has `filters()`. A disabled field includes the toolbar, and search, group, and sort then run in the browser for columns that are searchable, groupable, or sortable.
-
-## Infolist
-
-`GridEntry` is read-only. It uses the same columns as `GridField`, loads the relationship named by the entry (or `relationship()`), and does not offer editors, "Add a line", or delete.
+Add a line is shown unless you call `addable(false)`. `minimumRows()` pads the empty area. The default is 3. A new line uses each column's `default()`, here quantity 1 and unit price 0.
 
 ```php
-use Coolsam\FilamentGrid\Columns\NumberColumn;
-use Coolsam\FilamentGrid\Columns\TextColumn;
-use Coolsam\FilamentGrid\Infolists\GridEntry;
-
-GridEntry::make('lines')
-    ->label('Order lines')
-    ->gridColumns([
-        TextColumn::make('description')->searchable()->sortable(),
-        NumberColumn::make('quantity'),
-    ]);
+GridField::make('lines')->relationship()->addable()->minimumRows(3);
 ```
 
-The same one-tab notebook wrapper is on by default. `->notebook(false)` removes it, and a `GridEntry` placed in a `Notebook` tab does not render a second strip.
+![Empty new line](docs/images/forms-add-line.png)
 
-`->cards()` is the same opt-in phone layout as on a list.
+### Deleting a line
 
-`filters()` is the same predefined-filter list as on a page grid and on `GridField`. Each loaded row is tagged with the filters it matches, and the browser applies them.
+`deletable()` is on unless you pass false. The trash button removes the line from the form. The relationship row is deleted when the parent form is saved.
 
-When a column is `searchable()` or `groupable()`, or the entry has filters, it shows the search toolbar. Search and group-by then run in the browser on the rows already loaded. Clicking a `sortable()` header sorts those rows the same way.
+```php
+GridField::make('lines')->relationship()->deletable();
+```
 
-Every related record is loaded. The entry is not paged.
+![Delete a line](docs/images/forms-delete-line.png)
 
-## Notebook
+### Grouping
 
-Forms and infolists share Filament's schema components, so one notebook covers both. `Notebook::make()` takes `Tab::make('Label')->schema([...])` pages. The strip uses the same underline tabs as the one-tab grid wrapper. The active tab has the primary underline. Arrow keys, Home, and End move between tabs while focus is on the strip. Tab and `Ctrl/Cmd+S` are left to the grid and the form.
+A `groupable()` column groups the loaded lines in the browser. Product is groupable on the order form, so each line sits under its product.
+
+```php
+BelongsToColumn::make('product')->groupable(),
+```
+
+![Lines grouped by product](docs/images/forms-grouping.png)
+
+### Predefined filters
+
+`filters()` takes the same `Filter` list as a page grid. The field has no fetch endpoint, so each loaded row is tagged with the filters it matches and the browser applies them. Toggling a filter commits the row that is mid-edit first. A new unsaved line stays visible. An editable field shows the search toolbar when it has filters.
+
+```php
+use Coolsam\FilamentGrid\Filters\Filter;
+use Illuminate\Database\Eloquent\Builder;
+
+->filters([
+    Filter::make('qty_at_least_2')
+        ->label('Qty 2+')
+        ->query(fn (Builder $query) => $query->where('quantity', '>=', 2)),
+])
+```
+
+![Quantity filter](docs/images/forms-filters.png)
+
+### Reordering rows
+
+`reorderable('sort')` shows the handle. Dragging updates the form state. The integer is stored when the form is saved, on the related model for a has-many and on the pivot for a belongs-to-many.
+
+```php
+GridField::make('lines')->relationship()->reorderable('sort');
+```
+
+![Line drag handles](docs/images/forms-reorder.png)
+
+### Autosave
+
+Autosave is off until you call `autosave()`. The open row keeps the cloud button and the discard mark, and that button commits the line into the form state only. `autosave()` waits 800ms, or pass a delay such as `autosave(1500)`. The parent record stays unsaved. On a list, the same call writes the record and does not submit a surrounding form. It runs only while the grid is editable.
+
+```php
+GridField::make('lines')->relationship(); // call ->autosave() to commit after a pause
+```
+
+![Commit a line by hand](docs/images/forms-autosave.png)
+
+### Saving the parent
+
+`Ctrl+S` or `Cmd+S` saves the line you are editing and submits the parent form, the same submit as Save. The lines are written to the relationship at that point.
+
+```php
+GridField::make('lines')->relationship()->gridColumns([
+    TextColumn::make('description')->required(),
+]);
+```
+
+![Parent form saved](docs/images/forms-save.png)
+
+### Notebook
+
+`Notebook::make()` takes `Tab` pages. The strip uses the same underline tabs as a grid that sits on its own. A `GridField` inside a tab does not render a second strip. `notebook(false)` removes that one-tab wrapper. Arrow keys, Home, and End move between tabs while focus is on the strip.
 
 ```php
 use Coolsam\FilamentGrid\Schemas\Notebook;
@@ -256,86 +380,477 @@ use Filament\Forms\Components\DateTimePicker;
 
 Notebook::make([
     Tab::make('Order lines')->schema([
-        GridField::make('lines')->relationship()->gridColumns([/* ... */]),
+        GridField::make('lines')->relationship()->gridColumns(OrderForm::lineColumns()),
     ]),
     Tab::make('Schedule')->schema([
         DateTimePicker::make('ordered_at'),
     ]),
-])
+]);
 ```
 
-A `GridField` or `GridEntry` inside a tab does not render its own one-tab notebook. `->notebook(false)` is what that detection does.
+![Schedule tab](docs/images/forms-schedule.png)
+
+### Belongs to many
+
+`relationship()` accepts a belongs-to-many. Removing a line detaches it and leaves the related record in the database. `reorderable()` stores the position on the pivot, and other pivot columns that match a grid column are filled from the row. The Orders demo has no belongs-to-many, so this subsection has no screenshot.
+
+```php
+GridField::make('products')
+    ->relationship()
+    ->reorderable()
+    ->gridColumns([
+        TextColumn::make('name'),
+    ]);
+```
+
+### Validation
+
+`required()` and `rules()` run when the row commits. An empty required cell is marked invalid and the row stays open.
+
+```php
+TextColumn::make('description')->required(),
+```
+
+![Invalid description](docs/images/forms-validation.png)
 
 ## Columns
 
-Every column supports `label()`, `optional()` (shown in the optional-columns menu; `optional(hidden: true)` starts hidden), `width()` in pixels, `alignment()` (`start`, `end`, `center`), `sortable()`, `searchable()`, `groupable()`, `readOnly()`, `required()`, `rules()`, `default()`, `placeholder()`, `tooltip()`, `formatStateUsing()`, `hidden()` / `visible()`, and `cardHidden()`. `sum()` and `avg()` add a footer aggregate. `getStateUsing()` is display-only.
+Every column supports `label()`, `alignment()` (`start`, `end`, `center`), `sortable()`, `searchable()`, `groupable()`, `readOnly()`, `required()`, `rules()`, `default()`, `placeholder()`, `tooltip()`, `formatStateUsing()`, and `hidden()` / `visible()`. `sum()` and `avg()` add a footer aggregate.
 
-`prefix()` and `suffix()` (string or closure) are shown in the cell and in the text editor.
+### Text
+
+`TextColumn` is the plain text cell. `maxLength()` and `email()` constrain it. `mask()` is covered on its own below.
+
+```php
+TextColumn::make('number')->required()->searchable()->sortable(),
+```
+
+![Order number](docs/images/columns-text.png)
+
+### Number
+
+`NumberColumn` is right-aligned. `decimals()` sets the fraction digits. `integer()` drops them. `minValue()` and `maxValue()` bound the editor.
+
+```php
+NumberColumn::make('quantity')->decimals(2)->default(1)->minValue(0),
+```
+
+![Quantity](docs/images/columns-number.png)
+
+### Money
+
+`MoneyColumn` is a number column that formats a currency. `locale()` overrides the app locale. `decimals()` defaults to 2. `sum()` totals the footer.
+
+```php
+MoneyColumn::make('total')->currency('USD')->sortable()->sum(),
+```
+
+![Money totals](docs/images/columns-money.png)
+
+### Select
+
+`SelectColumn` shows the option label as plain text. Options are an array of value to label, a backed enum class, or a closure. Search matches the labels.
+
+```php
+use Coolsam\FilamentGrid\Columns\SelectColumn;
+
+SelectColumn::make('status')->options([
+    'pending' => 'Pending',
+    'shipped' => 'Shipped',
+    'completed' => 'Completed',
+])->default('pending'),
+```
+
+![Plain status labels](docs/images/columns-select.png)
+
+### Badge
+
+`BadgeColumn` is a select that renders a badge. Colors are Filament color names (`primary`, `success`, `warning`, `danger`, `info`, `gray`). A backed enum used as `options()` can implement Filament's `HasColor`. The editor is still the select.
+
+```php
+use Coolsam\FilamentGrid\Columns\BadgeColumn;
+
+BadgeColumn::make('status')
+    ->options([
+        'pending' => 'Pending',
+        'shipped' => 'Shipped',
+        'completed' => 'Completed',
+        'cancelled' => 'Cancelled',
+    ])
+    ->colors([
+        'pending' => 'warning',
+        'shipped' => 'primary',
+        'completed' => 'success',
+        'cancelled' => 'danger',
+    ]),
+```
+
+![Status badges](docs/images/columns-badge.png)
+
+### Toggle
+
+`toggle()` draws the grid's own switch. On an editable list, clicking the switch saves that record immediately.
+
+```php
+BooleanColumn::make('is_urgent')->label('Urgent')->toggle(),
+```
+
+![Urgent switch](docs/images/columns-toggle.png)
+
+### Checkbox
+
+Leave `toggle()` off and the boolean cell is a checkbox. The editor is that same checkbox.
+
+```php
+BooleanColumn::make('is_urgent')->label('Urgent'),
+```
+
+![Urgent checkboxes](docs/images/columns-checkbox.png)
+
+### Date and time
+
+`time()` shows a date and a time. `date()` and `dateTime()` pick the other shapes, and a string argument is the display format. `since()` uses `diffForHumans()`. `timezone()` sets the picker and the display. `native(true)` is the browser control and is the default. `native(false)` uses the grid calendar, with `displayFormat()`, `minDate()`, and `maxDate()`.
+
+```php
+DateColumn::make('ordered_at')->time()->sortable()->groupable(),
+```
+
+![Ordered at](docs/images/columns-date.png)
+
+### Priority
+
+`PriorityColumn` draws stars. `stars(3)` is the default. Click a star to set it, and click the current star to clear it. On an editable list that click saves immediately.
+
+```php
+PriorityColumn::make('priority')->stars(3),
+```
+
+![Priority stars](docs/images/columns-priority.png)
+
+### Progress
+
+`ProgressColumn` is a read-only bar. There is no editor. `max()` is the value that fills the bar, and the label is the cell value as a percent of that. `getStateUsing()` can supply the number. It is display-only.
+
+```php
+use Coolsam\FilamentGrid\Columns\ProgressColumn;
+
+ProgressColumn::make('fill')
+    ->label('Fill')
+    ->max(3)
+    ->getStateUsing(fn (Order $record): int => (int) $record->priority),
+```
+
+![Progress bar](docs/images/columns-progress.png)
+
+### Belongs to
+
+The column name is the relationship. The cell shows `titleAttribute()` (default `name`) and edits it with an autocomplete. `searchColumns()` and `modifyRelatedQueryUsing()` narrow the query. `quickCreate()` offers Create "term", or pass a closure that receives the search and returns the new model.
+
+```php
+BelongsToColumn::make('customer')->searchable()->sortable()->groupable()->quickCreate(),
+```
+
+![Customer names](docs/images/columns-belongs-to.png)
+
+### Tags
+
+`TagsColumn` shows chips. `json()` stores the strings on the attribute. A column cast to `array`, `json`, or `collection`, which is not a relationship, is stored that way without calling `json()`. Without `json()`, a belongs-to-many is synced in `afterSave()`. Tags are never sortable or groupable. The picture is the JSON chips. The Orders demo has no belongs-to-many tags, so that sync has no screenshot.
+
+```php
+use Coolsam\FilamentGrid\Columns\TagsColumn;
+
+TagsColumn::make('labels')->json(),
+```
+
+![JSON tag chips](docs/images/columns-tags.png)
+
+### Calculated value
+
+`getStateUsing()` replaces the stored attribute for display and marks the column read-only. `sum()` still totals the footer.
+
+```php
+MoneyColumn::make('subtotal')
+    ->currency('USD')
+    ->getStateUsing(fn (OrderLine $record): float => (float) $record->quantity * (float) $record->unit_price)
+    ->sum(),
+```
+
+![Line subtotals](docs/images/columns-calculated.png)
+
+### Pinned columns
+
+`pin()` sticks the column to the left, after the handle and checkbox. `pin('right')` sticks it before the trailing actions. Several left pins stack in column order. Cards ignore pins. If the pinned columns would leave less than 120px to scroll, the extra pins stay in normal flow.
+
+```php
+TextColumn::make('number')->pin(),
+```
+
+![Number stays pinned](docs/images/columns-pinned.png)
+
+### Prefix and suffix
+
+`prefix()` and `suffix()` accept a string or a closure. They are shown in the cell and in the text editor.
+
+```php
+TextColumn::make('description')->prefix('Note:'),
+NumberColumn::make('quantity')->decimals(2)->suffix(' pcs'),
+```
+
+![Prefix and suffix](docs/images/columns-affix.png)
+
+### Link
 
 `url()` makes the displayed text a link. A string is the href. `true` or a closure uses the state when it looks like `http://`, `https://`, `//`, or `mailto:`. Clicking the link follows it and does not start an edit.
 
-`copyable()` adds a copy control that writes the state text to the clipboard and does not start an edit.
+```php
+TextColumn::make('number')->url(
+    fn (Order $record): string => OrderResource::getUrl('view', ['record' => $record])
+),
+```
 
-`pin()` (`true` or `'left'`) sticks the column to the left, after the handle and checkbox. `pin('right')` sticks it before the trailing actions. Several left pins stack in column order.
+![Linked order numbers](docs/images/columns-url.png)
 
-Pinned cells use an opaque background and a hairline so scrolled content does not show through. Cards (640px and below) ignore pins. If the pinned columns would leave less than 120px to scroll, the extra pins stay in normal flow.
+### Copyable
 
-**Text.** `TextColumn::make('number')`. `maxLength()`, `email()`, `mask()`. `mask()` is a pattern applied while typing: `9` is a digit, `a` is a letter, `*` is any character, and any other character is a literal (Alpine's mask). Example: `mask('999-999')`. Tab, Enter, and Escape still move through the grid.
+`copyable()` adds a copy control that writes the state text to the clipboard. The click does not start an edit.
 
-**Number.** `NumberColumn::make('quantity')`. Right-aligned. `decimals()`, `integer()`, `minValue()`, `maxValue()`.
+```php
+TextColumn::make('number')->copyable(),
+```
 
-**Money.** `MoneyColumn::make('total')->currency('USD')`. A number column that formats a currency. `locale()` overrides the app locale. `decimals()` defaults to 2.
+![Copyable order numbers](docs/images/columns-copyable.png)
 
-**Date.** `DateColumn::make('ordered_on')` is a date with no time. The picker is Filament's `DateTimePicker`, and the cell format follows Filament's text-column style:
+### Mask
 
-- `date()` / `date('M j, Y')` — date cell. A string or closure is the display format. `date(false)` turns the date part off.
-- `dateTime()` / `dateTime('M j, Y H:i')` — date and time.
-- `time()` / `time('H:i')` — time. `time(false)` turns the time part off.
-- `since()` — relative text (`diffForHumans()`).
-- `timezone('America/New_York')` — picker timezone and display timezone.
-- `native(true)` — the browser's date control. This is the default. `native(false)` uses the grid's calendar popup.
-- `minDate()` / `maxDate()` — earliest and latest value. A date string, `Carbon`, or a closure.
-- `displayFormat('d/m/Y')` — format used for the non-native field and as the cell format when you set it explicitly.
+`mask()` is applied while typing. `9` is a digit, `a` is a letter, `*` is any character, and any other character is a literal.
 
-Also on the class: `seconds()`, `format()` (the stored format), `disabledDates()`, `locale()`, `firstDayOfWeek()`, `weekStartsOnMonday()`, `weekStartsOnSunday()`, `closeOnDateSelection()`, and `isoDate()` / `isoDateTime()` / `isoTime()`. `configurePicker()` receives the underlying `DateTimePicker` when you need a method this column does not mirror.
+```php
+TextColumn::make('number')->mask('aaa-999'),
+```
 
-**Select.** `SelectColumn::make('status')->options([...])`. Options are an array of value => label, a backed enum class, or a closure. Search matches the labels.
+![Masked text](docs/images/columns-mask.png)
 
-**Badge.** `BadgeColumn::make('status')->options([...])->colors(['paid' => 'success'])`. A select that renders a badge. Colors are Filament color names (`primary`, `success`, `warning`, `danger`, `info`, `gray`). A backed enum used as `options()` can implement Filament's `HasColor`.
+### Width
 
-**Boolean.** `BooleanColumn::make('urgent')`. A checkbox while editing. `toggle()` is a switch that flips without opening the row, on an editable grid.
+`width()` sets the starting width in pixels. Drag the header edge to resize. The width is remembered. The card layout does not offer resize.
 
-**Priority.** `PriorityColumn::make('priority')->stars(3)`. Stars, click to set, click the current star to clear. The default is 3.
+```php
+BelongsToColumn::make('customer')->width(320),
+```
 
-**Progress.** `ProgressColumn::make('percent')->max(100)`. Read-only bar. `max` is the value that fills the bar, and the label is a percent of that.
+![A wider customer column](docs/images/columns-width.png)
 
-**BelongsTo.** `BelongsToColumn::make('customer')`. The column name is the relationship. The cell shows `titleAttribute()` (default `name`) and edits it with an autocomplete. `searchColumns([...])`, `modifyRelatedQueryUsing()`, `quickCreate()`. `quickCreate()` offers `Create "term"` and saves a related record with the title attribute set, or pass a closure that receives `$search` and returns the new model. The autocomplete lists `relation_search_limit` options (default 8) before "Search more...".
+### Hidden on cards
 
-**Tags.** `TagsColumn::make('tags')`. A many-to-many, shown as chips and edited with an autocomplete. Same title, search, and quick-create methods as belongs-to. Tags are never sortable or groupable. The related ids are synced in `afterSave()`. `json()` stores the tag strings on an array attribute instead of syncing a relationship. A column whose name is cast to `array`, `json`, or `collection`, and which is not a relationship, is stored that way without calling `json()`. `json()` forces the attribute even when a relationship of that name exists.
+`cardHidden()` leaves the column out of the card body. The table still shows it.
 
-## Behavior
+```php
+BelongsToColumn::make('customer')->cardHidden(),
+```
 
-The page-size menu defaults to 10, 15, and 20 (`per_page` is 10). Change them in `config/filament-grid.php` or with `perPage()` and `perPageOptions()`. An empty `perPageOptions()` hides the menu.
+![Card without the customer](docs/images/columns-card-hidden.png)
 
-The user's choice is stored with that grid's preferences, in `localStorage` or the database, and reused when it is still one of the offered sizes. Field grids and infolist entries do not page.
+## Input types
 
-New on a list goes to the resource create page when the grid is not inline-editable, the resource has a create page, and `canCreate()` passes. On an editable grid, New inserts a row. `creatable(false)` hides the button in both cases.
+These are the editors a cell opens. Money uses the number editor. Progress has no editor.
 
-Optional columns, column order, and resized widths are stored on the same payload (`visible`, `order`, and `widths`). Drag a column header to move it. The handle, the checkbox, and the trailing action column stay put.
+### Text input
 
-A completed drag does not also toggle sort. A drag that starts on the resize handle resizes instead of reordering. Hidden optional columns keep their place in `order` and come back in that position.
+A text column opens a single-line input. The orange underline is the cell being edited.
 
-The database driver keeps known column names only, drops unknown names, and appends any column missing from the saved order.
+```php
+TextColumn::make('description')->required()->searchable(),
+```
 
-Drag the header edge to resize. When the columns are wider than the frame, the grid scrolls horizontally and keeps a thin bar under the rows. Pinned columns stay fixed during that scroll. The card layout does not offer resize, pinning, or that bar.
+![Description input](docs/images/inputs-text.png)
 
-`->autosave()` on a list grid saves the record after the pause (800ms unless you pass a delay). It does not submit a surrounding form. It is off by default, and it runs only while the grid is editable.
+### Number input
 
-After you change this package's JS or CSS in a path repository, run `php artisan filament:assets` in the app so Filament copies the built files again.
+A number column, and a money column, open this input. The money format is applied again when the cell closes.
+
+```php
+NumberColumn::make('quantity')->decimals(2)->minValue(0),
+```
+
+![Quantity input](docs/images/inputs-number.png)
+
+### Select input
+
+A select column, and a badge column while editing, open the browser's select. The closed control shows the current label.
+
+```php
+SelectColumn::make('status')->options([
+    'pending' => 'Pending',
+    'processing' => 'Processing',
+    'shipped' => 'Shipped',
+    'completed' => 'Completed',
+    'cancelled' => 'Cancelled',
+]),
+```
+
+![Status select](docs/images/inputs-select.png)
+
+### Toggle input
+
+With `toggle()`, the switch is the editor. On an editable list, clicking it saves immediately.
+
+```php
+BooleanColumn::make('is_urgent')->label('Urgent')->toggle(),
+```
+
+![Urgent switch in the row](docs/images/inputs-toggle.png)
+
+### Checkbox input
+
+A boolean column opens a checkbox. The ring shows the cell that has focus.
+
+```php
+BooleanColumn::make('is_urgent')->label('Urgent'),
+```
+
+![Checkbox editor](docs/images/inputs-checkbox.png)
+
+### Date picker
+
+`native(false)` opens the grid calendar. `displayFormat()` is the text in the cell. `minDate()` and `maxDate()` bound the value. `closeOnDateSelection()` closes the popup after a day is chosen.
+
+```php
+DateColumn::make('created_at')
+    ->label('Added')
+    ->native(false)
+    ->displayFormat('M j, Y')
+    ->minDate('2026-12-02')
+    ->maxDate('2026-12-25')
+    ->closeOnDateSelection(),
+```
+
+![Calendar popup](docs/images/inputs-date.png)
+
+### Native date and time
+
+`native(true)` is the default, so `time()` uses the browser's date-and-time control.
+
+```php
+DateColumn::make('ordered_at')->time(),
+```
+
+![Browser date and time control](docs/images/inputs-datetime.png)
+
+### Tags input
+
+The tags editor shows the chips and a field. On a `json()` column, Create "term" adds a chip in the browser. A relationship column uses `quickCreate()` instead, and that path is not in the Orders demo.
+
+```php
+TagsColumn::make('labels')->json(),
+```
+
+![Tag editor](docs/images/inputs-tags.png)
+
+### Relation search
+
+A belongs-to column opens an autocomplete. The menu lists `relation_search_limit` matches (default 8) before Search more. `quickCreate()` adds Create "term".
+
+```php
+BelongsToColumn::make('product')->required()->quickCreate(),
+```
+
+![Product search](docs/images/inputs-relation.png)
+
+### Priority input
+
+The open row shows the stars you click. On an editable list, clicking a star saves immediately.
+
+```php
+PriorityColumn::make('priority')->stars(3),
+```
+
+![Stars while editing](docs/images/inputs-priority.png)
+
+## Entry types
+
+`GridEntry` is the read-only infolist. It uses the same columns, loads every related record, and does not page. It has no editors, no Add a line, no delete, and no record actions. It stays a table unless you call `cards()`.
+
+### Read-only lines
+
+Name the entry after the relationship, or call `relationship()`. Search, filters, grouping, and sorting then run in the browser on the rows already loaded.
+
+```php
+use Coolsam\FilamentGrid\Infolists\GridEntry;
+
+GridEntry::make('lines')
+    ->label('Order lines')
+    ->filters(OrderForm::lineFilters())
+    ->gridColumns(OrderForm::lineColumns());
+```
+
+![Read-only lines](docs/images/entry-lines.png)
+
+### Search
+
+A `searchable()` column, a `groupable()` column, or a filter list shows the search toolbar. Search uses one column at a time.
+
+```php
+TextColumn::make('description')->searchable(),
+```
+
+![Search line descriptions](docs/images/entry-search.png)
+
+### Filters
+
+`filters()` is the same predefined list as on a page grid and on `GridField`. Each loaded row is tagged with the filters it matches.
+
+```php
+GridEntry::make('lines')->filters([
+    Filter::make('qty_at_least_2')
+        ->label('Qty 2+')
+        ->query(fn (Builder $query) => $query->where('quantity', '>=', 2)),
+]);
+```
+
+![Filtered lines](docs/images/entry-filters.png)
+
+### Grouping
+
+`groupable()` columns appear under Group by. The groups are built from the loaded lines.
+
+```php
+BelongsToColumn::make('product')->groupable(),
+```
+
+![Lines grouped on the view page](docs/images/entry-grouping.png)
+
+### Sorting
+
+Click a `sortable()` header to reorder the loaded lines. That reorder is applied together with a search, a filter, or a group. Here quantity is descending after a description search, so the lines read 4.00, 2.00, then 1.00.
+
+```php
+NumberColumn::make('quantity')->decimals(2)->sortable(),
+```
+
+![Quantity sorted descending](docs/images/entry-sorting.png)
+
+### Notebook
+
+The entry uses the same notebook as the form. Inside a tab it does not render a second strip. On the view page the Schedule tab is plain text.
+
+```php
+use Filament\Infolists\Components\TextEntry;
+
+Notebook::make([
+    Tab::make('Order lines')->schema([
+        GridEntry::make('lines')->gridColumns(OrderForm::lineColumns()),
+    ]),
+    Tab::make('Schedule')->schema([
+        TextEntry::make('ordered_at')->dateTime(),
+    ]),
+]);
+```
+
+![Schedule on the view page](docs/images/entry-notebook.png)
 
 ## Developing
 
-`composer test` runs Pest, `composer analyse` runs PHPStan, and `composer format` runs Pint. `bin/dev-publish.sh` rebuilds `resources/dist` and runs `filament:assets` plus `view:clear` in `../filament-chrome-demo`, or in the path you pass as the first argument. Browser checks live in `tests/Browser` and need a Filament app to open.
+`composer test` runs Pest, `composer analyse` runs PHPStan, and `composer format` runs Pint. `bin/dev-publish.sh` rebuilds `resources/dist` and runs `filament:assets` plus `view:clear` in `../filament-chrome-demo`, or in the path you pass as the first argument. After you change this package's JS or CSS in a path repository, run `php artisan filament:assets` in the app so Filament copies the built files again. Browser checks live in `tests/Browser` and need a Filament app to open.
 
 ## License
 
