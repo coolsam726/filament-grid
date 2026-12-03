@@ -27,19 +27,23 @@ composer require coolsam/filament-grid
 php artisan filament-grid:install
 ```
 
-`filament-grid:install` is the install step. It runs `php artisan filament:assets`, publishes the config and the preferences migration, writes `FILAMENT_GRID_PREFERENCES` to `.env` when that key is absent (`local` by default), and runs migrations. `--force` overwrites published config and migration files. `--no-migrate` skips migrations. `--preferences=local` or `--preferences=database` sets the driver in `.env`. An existing `FILAMENT_GRID_PREFERENCES` line is left unchanged when `--preferences` is omitted.
+### What it does
 
-`filament:assets` publishes the Alpine component and stylesheet registered by `FilamentGridServiceProvider` (`coolsam/filament-grid`). The grid loads that CSS when it renders. Run `php artisan filament-grid:install` again after you upgrade the package.
+- Publishes the package assets with `php artisan filament:assets` (the Alpine component and stylesheet registered by `FilamentGridServiceProvider`, package `coolsam/filament-grid`). The grid loads that CSS when it renders.
+- Publishes the `filament-grid-config` and `filament-grid-migrations` tags. `--force` overwrites an existing config file and migration.
+- Adds `FILAMENT_GRID_PREFERENCES` to `.env` when the key is missing (default `local`). An existing line is left unchanged unless you pass `--preferences`.
+- Runs `php artisan migrate`. `--no-migrate` skips that step, which is useful before the database exists.
 
-Column preferences default to the browser (`localStorage`). To store them in the database, install with the database driver:
+Run `php artisan filament-grid:install` again after you upgrade the package so the assets are copied again. Column preferences default to the browser (`localStorage`). To store them in the database:
 
 ```bash
 php artisan filament-grid:install --preferences=database
 ```
 
-That publishes the config and migration, migrates, and sets the env key. The same publish and migrate steps on their own are:
+### Manual fallback
 
 ```bash
+php artisan filament:assets
 php artisan vendor:publish --tag=filament-grid-config
 php artisan vendor:publish --tag=filament-grid-migrations
 php artisan migrate
