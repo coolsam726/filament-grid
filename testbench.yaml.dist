@@ -1,0 +1,6 @@
+# Larastan boots Testbench without TESTBENCH_CORE, so when it recreates the
+# package manifest the root package is omitted and these views are not
+# registered. Listing the provider here keeps the filament-grid view
+# namespace available to view-string checks.
+providers:
+  - Coolsam\FilamentGrid\FilamentGridServiceProvider
