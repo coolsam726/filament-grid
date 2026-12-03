@@ -1,0 +1,2767 @@
+/* Odoo-style list grid for Filament. Colors come from Filament's theme variables. */
+
+.fg-root,
+.fg-portal {
+  --fg-font-size: 0.875rem;
+  --fg-row-height: 2.125rem;
+  --fg-cell-px: 0.5rem;
+  --fg-bg: var(--fi-chrome-surface, #fff);
+  --fg-text: var(--gray-900, #111827);
+  --fg-muted: var(--gray-500, #6b7280);
+  --fg-faint: var(--gray-400, #9ca3af);
+  --fg-border: var(--gray-200, #e5e7eb);
+  --fg-border-strong: var(--gray-300, #d1d5db);
+  --fg-header-text: var(--gray-700, #374151);
+  --fg-hover: color-mix(in oklab, var(--gray-100, #f3f4f6) 75%, transparent);
+  --fg-selected: color-mix(in oklab, var(--primary-500, #3b82f6) 9%, var(--fg-bg));
+  --fg-selected-hover: color-mix(in oklab, var(--primary-500, #3b82f6) 13%, var(--fg-bg));
+  --fg-group-bg: color-mix(in oklab, var(--fg-text) 3%, var(--fg-bg));
+  --fg-primary: var(--primary-600, #2563eb);
+  --fg-primary-soft: color-mix(in oklab, var(--primary-500, #3b82f6) 12%, transparent);
+  --fg-danger: var(--danger-600, #dc2626);
+  --fg-danger-soft: color-mix(in oklab, var(--danger-500, #ef4444) 8%, transparent);
+  --fg-warning: var(--warning-500, #f59e0b);
+  --fg-radius: 0.5rem;
+  --fg-scrollbar: color-mix(in oklab, var(--fg-muted) 65%, transparent);
+  --fg-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.25), 0 2px 6px -2px rgb(0 0 0 / 0.12);
+
+  /* Sentinel: the component waits for it before revealing the grid (see stylesReady() in the JS). */
+  --fg-css-ready: 1;
+
+  font-size: var(--fg-font-size);
+  color: var(--fg-text);
+}
+
+/* Fade in once the boot gate lifts (the hiding itself is inline critical CSS, see partials/boot.blade.php). */
+.fg-root,
+.fg-notebook {
+  transition: opacity 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-root,
+  .fg-notebook {
+    transition: none;
+  }
+}
+
+.dark .fg-root,
+.dark .fg-portal,
+.fg-root.dark,
+.fg-portal.dark {
+  --fg-bg: var(--fi-chrome-surface, var(--gray-900, #111827));
+  --fg-text: var(--gray-100, #f3f4f6);
+  --fg-muted: var(--gray-400, #9ca3af);
+  --fg-faint: var(--gray-500, #6b7280);
+  --fg-border: color-mix(in oklab, #fff 10%, transparent);
+  --fg-border-strong: color-mix(in oklab, #fff 18%, transparent);
+  --fg-header-text: var(--gray-300, #d1d5db);
+  --fg-hover: color-mix(in oklab, #fff 4%, transparent);
+  --fg-selected: color-mix(in oklab, var(--primary-400, #60a5fa) 14%, var(--fg-bg));
+  --fg-selected-hover: color-mix(in oklab, var(--primary-400, #60a5fa) 18%, var(--fg-bg));
+  --fg-group-bg: color-mix(in oklab, #fff 3%, var(--fg-bg));
+  --fg-primary: var(--primary-400, #60a5fa);
+  --fg-danger: var(--danger-400, #f87171);
+  --fg-danger-soft: color-mix(in oklab, var(--danger-400, #f87171) 12%, transparent);
+  --fg-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.7), 0 2px 6px -2px rgb(0 0 0 / 0.5);
+  --fg-scrollbar: color-mix(in oklab, var(--fg-muted) 80%, transparent);
+}
+
+.fg-root *,
+.fg-portal * {
+  box-sizing: border-box;
+}
+
+.fg-root [x-cloak],
+.fg-portal [x-cloak] {
+  display: none !important;
+}
+
+:where(.fg-root, .fg-portal) button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.fg-root svg,
+.fg-portal svg {
+  flex-shrink: 0;
+}
+
+/* ---------------------------------------------------------------- Control panel */
+
+.fg-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.fg-toolbar-start {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.125rem;
+}
+
+/*
+ * Buttons carry Filament's own `fi-btn` / `fi-color` classes (see the blade partials), so the
+ * active chrome theme (Neo-brutalist borders + offset shadows, Neumorphic elevation, ...) styles
+ * them exactly like a Filament action. This block only supplies size and the colour variables
+ * `.fi-btn.fi-color` reads, so it still looks right when no theme (or no Filament utility
+ * classes) is present. Specificity is 0,2,0 so it beats `.fi-btn` but yields to theme selectors.
+ */
+.fg-root .fg-btn,
+.fg-portal .fg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2.125rem;
+  padding: 0 0.875rem;
+  border-radius: var(--fg-radius);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.12s, box-shadow 0.12s;
+}
+
+.fg-root a.fg-btn,
+.fg-portal a.fg-btn {
+  text-decoration: none;
+}
+
+.fg-root .fg-btn-primary,
+.fg-portal .fg-btn-primary {
+  --bg: var(--primary-600, #2563eb);
+  --hover-bg: var(--primary-500, #3b82f6);
+  --dark-bg: var(--primary-600, #2563eb);
+  --dark-hover-bg: var(--primary-500, #3b82f6);
+  --text: #fff;
+  --hover-text: #fff;
+  --dark-text: #fff;
+  --dark-hover-text: #fff;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.fg-root .fg-btn-primary:hover,
+.fg-portal .fg-btn-primary:hover {
+  background: var(--hover-bg);
+}
+
+.fg-portal .fg-btn-danger {
+  --bg: var(--danger-600, #dc2626);
+  --hover-bg: var(--danger-500, #ef4444);
+  --dark-bg: var(--danger-600, #dc2626);
+  --dark-hover-bg: var(--danger-500, #ef4444);
+  --text: #fff;
+  --hover-text: #fff;
+  --dark-text: #fff;
+  --dark-hover-text: #fff;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.fg-portal .fg-btn-danger:hover {
+  background: var(--hover-bg);
+}
+
+/* Secondary (`fi-btn` without `fi-color`): fill, ring and hover come from Filament / the theme. */
+
+.fg-btn-icon {
+  width: 1rem;
+  height: 1rem;
+  opacity: 0.8;
+}
+
+.fg-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: var(--fg-radius);
+  color: var(--fg-muted);
+}
+
+.fg-icon-btn:hover {
+  background: var(--fg-hover);
+  color: var(--fg-text);
+}
+
+.fg-icon-btn svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.fg-edit-buttons {
+  display: inline-flex;
+  gap: 0.125rem;
+}
+
+.fg-selection {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.fg-multi-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline-start: 0.75rem;
+  border-radius: var(--fg-radius);
+  background: var(--fg-primary-soft);
+  color: var(--fg-primary);
+  font-weight: 500;
+}
+
+.fg-multi-banner .fg-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.fg-cell-multi-target {
+  background: var(--fg-primary-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fg-primary) 45%, transparent);
+}
+
+.fg-selection-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2.125rem;
+  padding: 0 0.375rem 0 0.75rem;
+  border-radius: var(--fg-radius);
+  background: var(--fg-primary-soft);
+  color: var(--fg-primary);
+  font-weight: 500;
+}
+
+.fg-chip-close {
+  display: inline-grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 999px;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.fg-chip-close:hover {
+  background: var(--fg-primary-soft);
+}
+
+/* Search view with facets */
+
+/*
+ * The wrapper also carries Filament's `fi-input-wrp`, so the ring / border / offset shadow /
+ * focus treatment comes from Filament and the active chrome theme (Neo-brutalist stroke + hard
+ * shadow, ...). Only layout lives here; the old border/focus ring is gone to avoid doubling up.
+ */
+.fg-search {
+  flex: 1 1 22rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-height: 2.125rem;
+  padding: 0.1875rem 0.25rem 0.1875rem 0.5rem;
+  max-width: 44rem;
+  margin-inline: auto;
+  background: var(--fg-bg);
+  border: 0;
+  border-radius: var(--fg-radius);
+  cursor: text;
+}
+
+/* `.fi-input-wrp` stretches every direct child (`flex-1`); keep the chips and icons natural-width. */
+.fg-root .fg-search.fi-input-wrp > * {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.fg-root .fg-search.fi-input-wrp > .fg-search-input {
+  flex: 1 1 6rem;
+  min-width: 6rem;
+}
+
+.fg-search-icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--fg-faint);
+  margin-inline-end: 0.125rem;
+}
+
+.fg-search-input {
+  flex: 1 1 6rem;
+  min-width: 6rem;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent;
+  padding: 0.125rem 0.25rem;
+  font: inherit;
+  color: inherit;
+}
+
+.fg-search-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.625rem;
+  border-radius: calc(var(--fg-radius) - 2px);
+  color: var(--fg-muted);
+}
+
+.fg-search-toggle:hover {
+  background: var(--fg-hover);
+  color: var(--fg-text);
+}
+
+.fg-search-toggle svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.fg-facet {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  border-radius: calc(var(--fg-radius) - 2px);
+  overflow: hidden;
+  background: color-mix(in oklab, var(--fg-text) 7%, transparent);
+  font-size: 0.8125rem;
+  line-height: 1.5rem;
+}
+
+.fg-facet-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.4375rem;
+  background: var(--primary-600, #2563eb);
+  color: #fff;
+  font-weight: 500;
+}
+
+.fg-facet-label svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+}
+
+.fg-facet-values {
+  padding: 0 0.25rem 0 0.4375rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fg-facet-or {
+  color: var(--fg-muted);
+  font-style: italic;
+}
+
+.fg-facet-remove {
+  padding: 0 0.375rem !important;
+  color: var(--fg-muted) !important;
+  font-size: 1rem;
+}
+
+.fg-facet-remove:hover {
+  color: var(--fg-text) !important;
+}
+
+/* Pager */
+
+.fg-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.fg-pager-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* Range readout: a visibly clickable control; the input is stacked on top of it so nothing moves while editing. */
+.fg-pager-edit {
+  display: inline-grid;
+  align-items: center;
+}
+
+.fg-pager-edit > * {
+  grid-area: 1 / 1;
+}
+
+.fg-pager-range {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 5.5rem;
+  height: 1.875rem;
+  padding: 0 0.5rem !important;
+  border: 1px solid var(--fg-border-strong) !important;
+  border-radius: 0.375rem;
+  color: var(--fg-text) !important;
+  font-variant-numeric: tabular-nums;
+  cursor: text !important;
+}
+
+.fg-pager-range:hover,
+.fg-pager-range:focus-visible {
+  border-color: var(--fg-primary) !important;
+  background: var(--fg-hover) !important;
+}
+
+.fg-pager-pencil {
+  width: 0.75rem;
+  height: 0.75rem;
+  color: var(--fg-faint);
+}
+
+.fg-pager-range:hover .fg-pager-pencil {
+  color: var(--fg-primary);
+}
+
+.fg-pager-input {
+  width: 100%;
+  min-width: 5.5rem;
+  height: 1.875rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--fg-primary);
+  border-radius: 0.375rem;
+  background: var(--fg-bg);
+  color: var(--fg-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  outline: none;
+  box-shadow: 0 0 0 3px var(--fg-primary-soft);
+}
+
+.fg-pager-input.fg-invalid {
+  border-color: var(--fg-danger);
+  box-shadow: 0 0 0 3px var(--fg-danger-soft);
+}
+
+.fg-pager-edit:not(.fg-editing) .fg-pager-input,
+.fg-pager-edit.fg-editing .fg-pager-range {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Page-size menu: a compact native select next to the range readout. */
+.fg-root .fg-pager-size {
+  height: 1.875rem;
+  padding: 0 1.5rem 0 0.5rem;
+  border: 1px solid var(--fg-border-strong);
+  border-radius: 0.375rem;
+  background-color: var(--fg-bg);
+  color: var(--fg-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.fg-root .fg-pager-size:hover,
+.fg-root .fg-pager-size:focus-visible {
+  border-color: var(--fg-primary);
+  outline: none;
+}
+
+/* Prev / next pair is a Filament `fi-btn-group` of `fi-btn`s: frame, ring and hover come from the theme. */
+.fg-pager-buttons {
+  display: inline-flex;
+  border-radius: var(--fg-radius);
+}
+
+.fg-root .fg-pager-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2.125rem;
+  padding: 0;
+  color: var(--fg-text) !important;
+}
+
+.fg-pager-btn:hover:not(:disabled) {
+  background: var(--fg-hover) !important;
+}
+
+.fg-pager-btn:disabled {
+  opacity: 0.4;
+  cursor: default !important;
+}
+
+.fg-pager-btn svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.fg-select-all {
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--fg-radius);
+  background: var(--fg-primary-soft);
+  text-align: center;
+}
+
+.fg-link {
+  color: var(--fg-primary) !important;
+  font-weight: 500;
+  margin-inline-start: 0.375rem;
+}
+
+.fg-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------------------------------------------------------------- Table */
+
+/*
+ * The frame also carries Filament's `fi-ta-ctn` (the table card), so the active chrome theme
+ * (Neo-brutalist hard border + offset shadow, Neumorphic elevation, theme radius, ...) frames the
+ * grid exactly like a Filament table. Without a theme these rules supply the plain card look;
+ * theme selectors (`body.fi-chrome-theme-* .fi-ta-ctn`) outrank them. Used by the list, the form
+ * field and the read-only infolist entry alike.
+ */
+.fg-root .fg-frame {
+  position: relative;
+  display: block;
+  min-width: 0;
+  border: 1px solid var(--fg-border);
+  border-radius: var(--fg-radius);
+  background: var(--fg-bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  /* Clip the scrollbar to the radius so the right corners stay round. */
+  overflow: hidden;
+}
+
+/* Clipped columns: a fade on the right edge until the user has scrolled them into view. */
+.fg-frame.fg-more-x::after {
+  content: '';
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  right: 0;
+  bottom: 8px;
+  width: 3rem;
+  pointer-events: none;
+  background: linear-gradient(to left, color-mix(in oklab, var(--fg-text) 42%, var(--fg-bg)), transparent);
+}
+
+.fg-page .fg-frame {
+  display: flex;
+  flex-direction: column;
+  max-height: var(--fg-max-height, calc(100dvh - 13rem));
+}
+
+.fg-scroll {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  /* .fg-xbar is the only horizontal scrollbar. overflow-x: hidden stops the browser
+     from painting its own bar under that one (classic on Windows, overlay elsewhere). */
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--fg-bg);
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.fg-page .fg-scroll {
+  flex: 1 1 auto;
+}
+
+.fg-scroll:hover,
+.fg-scroll:focus-within {
+  scrollbar-color: var(--fg-scrollbar, var(--fg-border-strong)) transparent;
+}
+
+.fg-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 0;
+}
+
+.fg-scroll::-webkit-scrollbar-track,
+.fg-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.fg-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background-color: transparent;
+}
+
+.fg-scroll:hover::-webkit-scrollbar-thumb,
+.fg-scroll:focus-within::-webkit-scrollbar-thumb {
+  background-color: var(--fg-scrollbar, var(--fg-border-strong));
+}
+
+.fg-xbar {
+  position: relative;
+  flex: none;
+  height: 6px;
+  background: color-mix(in oklab, var(--fg-muted) 22%, transparent);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.fg-xbar-thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--fg-scrollbar, var(--fg-border-strong));
+}
+
+.fg-progress-line {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  height: 2px;
+  margin-bottom: -2px;
+  background: linear-gradient(90deg, transparent, var(--fg-primary), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: fg-progress 0.9s linear infinite;
+}
+
+@keyframes fg-progress {
+  from { background-position: -50% 0; }
+  to { background-position: 150% 0; }
+}
+
+.fg-loading tbody {
+  opacity: 0.6;
+  transition: opacity 0.15s 0.1s;
+}
+
+.fg-table {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  line-height: 1.25rem;
+}
+
+.fg-col-handle { width: 28px; }
+.fg-col-check { width: 40px; }
+.fg-col-trailing { width: 40px; }
+
+.fg-table th,
+.fg-table td {
+  height: var(--fg-row-height);
+  padding: 0 var(--fg-cell-px);
+  vertical-align: middle;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fg-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 2.375rem;
+  background: var(--fg-bg);
+  color: var(--fg-header-text);
+  font-weight: 600;
+  border-bottom: 1px solid var(--fg-border-strong);
+  user-select: none;
+}
+
+.fg-th-cell {
+  position: relative;
+}
+
+.fg-th {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.fg-align-end .fg-th {
+  flex-direction: row-reverse;
+}
+
+.fg-align-center .fg-th {
+  justify-content: center;
+}
+
+.fg-th-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fg-sortable {
+  cursor: pointer;
+}
+
+.fg-sortable:hover {
+  background: color-mix(in oklab, var(--fg-text) 3%, var(--fg-bg)) !important;
+}
+
+.fg-sort-icon {
+  display: inline-flex;
+  color: var(--fg-faint);
+  opacity: 0;
+  transition: transform 0.15s, opacity 0.12s;
+}
+
+.fg-sort-icon svg {
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+
+.fg-sortable:hover .fg-sort-icon {
+  opacity: 0.7;
+}
+
+.fg-sorted .fg-sort-icon {
+  opacity: 1 !important;
+  color: var(--fg-text);
+}
+
+.fg-sort-icon.fg-desc {
+  transform: rotate(180deg);
+}
+
+.fg-resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  z-index: 1;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.fg-resizer::after {
+  content: '';
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: 3px;
+  width: 1px;
+  background: var(--fg-border-strong);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.fg-th-cell:hover .fg-resizer::after,
+.fg-is-resizing .fg-resizer::after {
+  opacity: 1;
+}
+
+.fg-is-resizing,
+.fg-is-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+.fg-th-cell {
+  cursor: grab;
+  touch-action: none;
+}
+
+.fg-is-reordering,
+.fg-is-reordering * {
+  cursor: grabbing !important;
+}
+
+.fg-col-dragging {
+  opacity: 0.55;
+}
+
+.fg-col-drop {
+  box-shadow: inset 2px 0 0 var(--fg-primary);
+}
+
+/* Pinned columns stay put while the grid scrolls sideways. Handle and checkbox stick with a left pin. */
+.fg-pin {
+  position: sticky;
+  z-index: 3;
+  background: var(--fg-bg);
+}
+
+.fg-table thead th.fg-pin {
+  z-index: 5;
+  background: var(--fg-bg);
+}
+
+.fg-table tfoot td.fg-pin {
+  z-index: 4;
+  background: var(--fg-group-bg);
+}
+
+.fg-pin-left {
+  box-shadow: inset -1px 0 0 var(--fg-border-strong);
+}
+
+.fg-pin-right {
+  box-shadow: inset 1px 0 0 var(--fg-border-strong);
+}
+
+.fg-row:hover > td.fg-pin {
+  background: color-mix(in oklab, var(--fg-text) 3.5%, var(--fg-bg));
+}
+
+.fg-row-selected > td.fg-pin {
+  background: var(--fg-selected);
+}
+
+.fg-row-selected:hover > td.fg-pin {
+  background: var(--fg-selected-hover);
+}
+
+.fg-affix {
+  color: var(--fg-muted);
+}
+
+.fg-affixed {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.fg-affixed .fg-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fg-cell-link {
+  color: var(--fg-primary);
+  text-decoration: none;
+}
+
+.fg-cell-link:hover {
+  text-decoration: underline;
+}
+
+.fg-copy {
+  display: inline-flex;
+  margin-inline-start: 0.25rem;
+  color: var(--fg-faint);
+  vertical-align: middle;
+}
+
+.fg-copy:hover {
+  color: var(--fg-text);
+}
+
+.fg-copy svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.fg-table tbody tr > td {
+  border-top: 1px solid var(--fg-border);
+}
+
+.fg-table tbody:first-of-type tr:first-child > td {
+  border-top: 0;
+}
+
+.fg-table tbody:focus {
+  outline: none;
+}
+
+.fg-row {
+  background: var(--fg-bg);
+}
+
+.fg-row > td {
+  background: inherit;
+  cursor: default;
+}
+
+.fg-row:hover {
+  background: color-mix(in oklab, var(--fg-text) 3.5%, var(--fg-bg));
+}
+
+.fg-row-link > td {
+  cursor: pointer;
+}
+
+.fg-row-selected {
+  background: var(--fg-selected);
+}
+
+.fg-row-selected:hover {
+  background: var(--fg-selected-hover);
+}
+
+.fg-row-focused > td:first-child {
+  box-shadow: inset 2px 0 0 var(--fg-primary);
+}
+
+.fg-align-end {
+  text-align: end !important;
+}
+
+.fg-align-center {
+  text-align: center !important;
+}
+
+.fg-cell-content {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fg-type-number .fg-cell-content,
+.fg-type-money .fg-cell-content {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Handle & checkbox */
+
+.fg-handle-cell {
+  padding: 0 !important;
+  text-align: center !important;
+}
+
+.fg-handle {
+  display: inline-grid;
+  place-items: center;
+  width: 100%;
+  height: var(--fg-row-height);
+  color: var(--fg-faint);
+  cursor: grab;
+  touch-action: none;
+  opacity: 0.55;
+  transition: opacity 0.12s, color 0.12s;
+}
+
+.fg-handle svg {
+  width: 0.5625rem;
+  height: 0.875rem;
+}
+
+.fg-row:hover .fg-handle {
+  opacity: 1;
+  color: var(--fg-muted);
+}
+
+.fg-handle.fg-disabled {
+  cursor: not-allowed;
+  opacity: 0.25 !important;
+}
+
+.fg-check-cell {
+  padding: 0 !important;
+  text-align: center !important;
+  cursor: pointer;
+}
+
+/* Row / header / column-menu checkboxes use Filament's `fi-checkbox-input` (themed); only spacing is ours. */
+.fg-root .fg-cb.fi-checkbox-input:indeterminate {
+  background-color: var(--primary-600, #2563eb);
+}
+
+.dark .fg-root .fg-cb.fi-checkbox-input:indeterminate {
+  background-color: var(--primary-500, #3b82f6);
+}
+
+.fg-cb {
+  margin: 0;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+/* The inline-edit boolean switch still uses this drawn control. */
+.fg-root .fg-checkbox,
+.fg-portal .fg-checkbox {
+  appearance: none;
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  vertical-align: middle;
+  border: 1px solid var(--fg-border-strong);
+  border-radius: 0.25rem;
+  background: var(--fg-bg) center / 0.75rem no-repeat;
+  cursor: pointer;
+  transition: background-color 0.1s, border-color 0.1s;
+}
+
+.fg-root .fg-checkbox:hover,
+.fg-portal .fg-checkbox:hover {
+  border-color: var(--fg-primary);
+}
+
+.fg-root .fg-checkbox:checked,
+.fg-portal .fg-checkbox:checked {
+  border-color: var(--primary-600, #2563eb);
+  background-color: var(--primary-600, #2563eb);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='white'%3E%3Cpath d='M12.207 4.793a1 1 0 0 1 0 1.414l-5 5a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L6.5 9.086l4.293-4.293a1 1 0 0 1 1.414 0z'/%3E%3C/svg%3E");
+}
+
+.fg-root .fg-checkbox:indeterminate {
+  border-color: var(--primary-600, #2563eb);
+  background-color: var(--primary-600, #2563eb);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='white'%3E%3Crect x='4' y='7' width='8' height='2' rx='1'/%3E%3C/svg%3E");
+}
+
+.fg-root .fg-checkbox:focus-visible {
+  outline: 2px solid var(--fg-primary);
+  outline-offset: 1px;
+}
+
+.fg-root .fg-switch-input {
+  width: 1.875rem;
+  height: 1.0625rem;
+  border-radius: 999px;
+  background-image: none !important;
+  position: relative;
+  background-color: var(--fg-border-strong);
+  border-color: transparent;
+}
+
+.fg-root .fg-switch-input::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 0.8125rem;
+  height: 0.8125rem;
+  border-radius: 999px;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.fg-root .fg-switch-input:checked::after {
+  transform: translateX(0.8125rem);
+}
+
+/* Read-mode widgets */
+
+.fg-check {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  vertical-align: middle;
+  border: 1px solid var(--fg-border-strong);
+  border-radius: 0.25rem;
+  opacity: 0.8;
+}
+
+.fg-check.fg-on {
+  border-color: var(--fg-muted);
+  background: var(--fg-muted) center / 0.75rem no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='white'%3E%3Cpath d='M12.207 4.793a1 1 0 0 1 0 1.414l-5 5a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L6.5 9.086l4.293-4.293a1 1 0 0 1 1.414 0z'/%3E%3C/svg%3E");
+}
+
+.fg-switch {
+  position: relative;
+  display: inline-block;
+  width: 1.875rem;
+  height: 1.0625rem;
+  vertical-align: middle;
+  border-radius: 999px;
+  background: var(--fg-border-strong);
+  transition: background-color 0.15s;
+}
+
+.fg-switch > span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.8125rem;
+  height: 0.8125rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  transition: transform 0.15s;
+}
+
+.fg-switch.fg-on {
+  background: var(--primary-600, #2563eb);
+}
+
+.fg-switch.fg-on > span {
+  transform: translateX(0.8125rem);
+}
+
+.fg-switch[data-fg-quick] {
+  cursor: pointer;
+}
+
+.fg-badge {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.375rem;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg-badge-c);
+  background: var(--fg-badge-bg);
+  box-shadow: inset 0 0 0 1px var(--fg-badge-bd);
+}
+
+.dark .fg-badge {
+  color: var(--fg-badge-c-dark);
+  background: var(--fg-badge-bg-dark);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fg-badge-c-dark) 30%, transparent);
+}
+
+.fg-stars {
+  display: inline-flex;
+  gap: 1px;
+  vertical-align: middle;
+}
+
+.fg-star {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  background: var(--fg-border-strong);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.fg-star.fg-on {
+  background: var(--fg-warning);
+}
+
+.fg-star[data-fg-quick],
+.fg-stars-edit .fg-star {
+  cursor: pointer;
+}
+
+.fg-star[data-fg-quick]:hover {
+  background: color-mix(in oklab, var(--fg-warning) 70%, transparent);
+}
+
+.fg-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.fg-progress-track {
+  flex: 1;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--fg-text) 10%, transparent);
+  overflow: hidden;
+}
+
+.fg-progress-bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary-600, #2563eb);
+}
+
+.fg-progress-label {
+  min-width: 2.25rem;
+  color: var(--fg-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.fg-tags {
+  display: inline-flex;
+  gap: 0.25rem;
+  max-width: 100%;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.fg-tag {
+  --fg-tag: var(--gray-500, #6b7280);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  flex-shrink: 0;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  line-height: 1.375rem;
+  color: color-mix(in oklab, var(--fg-tag) 80%, var(--fg-text));
+  background: color-mix(in oklab, var(--fg-tag) 14%, transparent);
+}
+
+.fg-tag[data-fg-tag-color='1'] { --fg-tag: #ef4444; }
+.fg-tag[data-fg-tag-color='2'] { --fg-tag: #f59e0b; }
+.fg-tag[data-fg-tag-color='3'] { --fg-tag: #10b981; }
+.fg-tag[data-fg-tag-color='4'] { --fg-tag: #3b82f6; }
+.fg-tag[data-fg-tag-color='5'] { --fg-tag: #8b5cf6; }
+.fg-tag[data-fg-tag-color='6'] { --fg-tag: #ec4899; }
+.fg-tag[data-fg-tag-color='7'] { --fg-tag: #14b8a6; }
+
+.fg-tag-remove {
+  margin-inline-end: -0.25rem;
+  padding: 0 0.125rem !important;
+  opacity: 0.6;
+  font-size: 0.9375rem;
+  line-height: 1;
+}
+
+.fg-tag-remove:hover {
+  opacity: 1;
+}
+
+/* Trailing cell (optional-columns toggler, row icons) */
+
+.fg-trailing {
+  padding: 0 !important;
+  text-align: center !important;
+}
+
+.fg-col-toggler {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.375rem;
+  color: var(--fg-muted) !important;
+}
+
+.fg-col-toggler:hover {
+  background: var(--fg-hover) !important;
+  color: var(--fg-text) !important;
+}
+
+.fg-col-toggler svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.fg-row-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.375rem;
+  color: var(--fg-faint) !important;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.fg-row:hover .fg-row-icon,
+.fg-row-editing .fg-row-icon,
+.fg-row-icon:focus-visible {
+  opacity: 1;
+}
+
+.fg-row-icon:hover {
+  color: var(--fg-text) !important;
+  background: var(--fg-hover) !important;
+}
+
+.fg-row-delete:hover {
+  color: var(--fg-danger) !important;
+}
+
+.fg-row-icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* The row menu is the way into a read-only record, so it stays visible. fi-btn picks up the theme;
+   the size stays the same as the other row icons. */
+.fg-root .fg-row-actions.fi-btn,
+.fg-row-actions {
+  opacity: 1;
+  width: 1.75rem;
+  height: 1.75rem;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+}
+
+.fg-menu-icon {
+  display: inline-grid;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.fg-menu-icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.fg-portal a.fg-menu-item {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---------------------------------------------------------------- Inline editing */
+
+.fg-row-editing,
+.fg-row-editing:hover {
+  background: var(--fg-bg);
+}
+
+.fg-row-editing > td {
+  box-shadow: inset 0 1px 0 var(--fg-border-strong), inset 0 -1px 0 var(--fg-border-strong);
+}
+
+.fg-row-saving {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.fg-cell-editing {
+  padding-block: 0 !important;
+  overflow: visible !important;
+}
+
+.fg-cell-readonly .fg-cell-content {
+  color: var(--fg-muted);
+}
+
+.fg-editor {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.fg-root .fg-input {
+  width: 100%;
+  min-width: 0;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0 0.125rem;
+  border: 0;
+  border-bottom: 1px solid var(--fg-border-strong);
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--fg-text);
+  font: inherit;
+  line-height: 1.75rem;
+}
+
+.fg-root .fg-input:hover {
+  border-bottom-color: var(--fg-muted);
+}
+
+.fg-root .fg-input:focus {
+  border-bottom-color: var(--fg-primary);
+  box-shadow: 0 1px 0 var(--fg-primary);
+}
+
+.fg-root .fg-input-number {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.fg-root .fg-select {
+  appearance: none;
+  padding-inline-end: 1.25rem;
+  background: transparent right 0.125rem center / 1rem no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%239ca3af'%3E%3Cpath fill-rule='evenodd' d='M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z' clip-rule='evenodd'/%3E%3C/svg%3E");
+  cursor: pointer;
+}
+
+.dark .fg-root .fg-select option {
+  background: var(--gray-900, #111827);
+}
+
+.fg-root input[type='date'].fg-input,
+.fg-root input[type='datetime-local'].fg-input,
+.fg-root input[type='time'].fg-input {
+  color-scheme: light;
+}
+
+.dark .fg-root input[type='date'].fg-input,
+.dark .fg-root input[type='datetime-local'].fg-input,
+.dark .fg-root input[type='time'].fg-input {
+  color-scheme: dark;
+}
+
+.fg-date-editor {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.fg-date-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.fg-date-wrap .fg-date-trigger {
+  padding-inline-end: 1.375rem;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.fg-date-btn {
+  position: absolute;
+  inset-inline-end: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.75rem;
+  color: var(--fg-faint) !important;
+}
+
+.fg-date-btn:hover {
+  color: var(--fg-primary) !important;
+}
+
+.fg-date-btn svg {
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+
+.fg-bool {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.fg-editor-boolean {
+  justify-content: center;
+}
+
+.fg-stars-edit {
+  padding: 0.25rem 0;
+  outline: none;
+}
+
+.fg-stars-edit:focus-visible {
+  box-shadow: 0 1px 0 var(--fg-primary);
+}
+
+.fg-ac-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.fg-ac-wrap .fg-input {
+  padding-inline-end: 1.25rem;
+}
+
+.fg-ac-caret {
+  position: absolute;
+  right: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.75rem;
+  color: var(--fg-faint) !important;
+}
+
+.fg-ac-caret svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.fg-tags-editor {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 1.75rem;
+  border-bottom: 1px solid var(--fg-border-strong);
+  overflow: hidden;
+}
+
+.fg-tags-editor:focus-within {
+  border-bottom-color: var(--fg-primary);
+  box-shadow: 0 1px 0 var(--fg-primary);
+}
+
+.fg-root .fg-tags-editor .fg-input {
+  flex: 1 1 3rem;
+  min-width: 3rem;
+  border-bottom: 0;
+  box-shadow: none;
+}
+
+.fg-invalid,
+.fg-invalid .fg-cell-content {
+  color: var(--fg-danger) !important;
+}
+
+.fg-row-editing > td.fg-invalid {
+  background: var(--fg-danger-soft);
+}
+
+.fg-root .fg-invalid .fg-input,
+.fg-invalid .fg-tags-editor {
+  border-bottom-color: var(--fg-danger) !important;
+}
+
+.fg-root .fg-invalid .fg-input:focus {
+  box-shadow: 0 1px 0 var(--fg-danger);
+}
+
+.fg-shake {
+  animation: fg-shake 0.32s ease;
+}
+
+@keyframes fg-shake {
+  20%, 60% { transform: translateX(-3px); }
+  40%, 80% { transform: translateX(3px); }
+}
+
+/* ---------------------------------------------------------------- Groups, footer, empty */
+
+.fg-group-row {
+  background: var(--fg-group-bg);
+  cursor: pointer;
+  user-select: none;
+  font-weight: 600;
+}
+
+.fg-group-row:hover {
+  background: color-mix(in oklab, var(--fg-text) 5%, var(--fg-bg));
+}
+
+.fg-group-label {
+  position: relative;
+}
+
+.fg-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+
+.fg-caret {
+  width: 1rem;
+  height: 1rem;
+  color: var(--fg-muted);
+  transition: transform 0.15s;
+}
+
+.fg-group-open .fg-caret {
+  transform: rotate(90deg);
+}
+
+.fg-group-count {
+  color: var(--fg-muted);
+  font-weight: 400;
+}
+
+.fg-group-pager {
+  float: inline-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--fg-muted);
+  font-weight: 400;
+  font-size: 0.8125rem;
+}
+
+.fg-group-pager button {
+  padding: 0 0.375rem !important;
+  border-radius: 0.25rem;
+  font-size: 1rem;
+}
+
+.fg-group-pager button:hover {
+  background: var(--fg-hover) !important;
+  color: var(--fg-text) !important;
+}
+
+.fg-agg {
+  font-variant-numeric: tabular-nums;
+}
+
+.fg-table tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--fg-group-bg);
+  border-top: 1px solid var(--fg-border-strong);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Read-only infolist entry: the same frame, header, rows and footer as the list, minus the chrome
+ * that only makes sense when editing. Nothing is sticky (the entry never scrolls vertically) and
+ * the trailing icon column is dropped unless the optional-columns toggle needs it.
+ */
+.fg-entry {
+  width: 100%;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------- Notebook */
+
+/*
+ * Odoo's notebook around a one2many grid: plain text tabs on a hairline, a 2px primary underline
+ * under the active page, and the grid flush in the panel. The list's own row separators are all
+ * the framing the grid needs, so inside a notebook it drops the card (border, radius, shadow and
+ * `fi-ta-ctn`, which the blade omits so chrome themes do not frame it a second time).
+ */
+.fg-notebook {
+  --fg-nb-primary: var(--primary-600, var(--fg-primary, #2563eb));
+  width: 100%;
+  min-width: 0;
+  color: var(--fg-text, var(--gray-900, #111827));
+}
+
+.dark .fg-notebook {
+  --fg-nb-primary: var(--primary-400, var(--fg-primary, #60a5fa));
+}
+
+.fg-notebook-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--fg-border, var(--gray-200, #e5e7eb));
+  scrollbar-width: none;
+}
+
+.fg-notebook-tab {
+  position: relative;
+  margin: 0 0 -1px;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--fg-muted, var(--gray-500, #6b7280));
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.12s;
+}
+
+.fg-notebook-tab:hover {
+  color: var(--fg-text, var(--gray-900, #111827));
+}
+
+.fg-notebook-tab.fg-active,
+.fg-notebook-tab[aria-selected='true'] {
+  border-bottom-color: var(--fg-nb-primary);
+  color: var(--fg-text, var(--gray-900, #111827));
+  font-weight: 500;
+}
+
+.fg-notebook-tab:focus {
+  outline: none;
+}
+
+.fg-notebook-tab:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--fg-nb-primary) 45%, transparent);
+  outline-offset: -2px;
+}
+
+.fg-notebook-panel {
+  min-width: 0;
+}
+
+.fg-notebook .fg-root .fg-frame {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.fg-notebook .fg-scroll,
+.fg-notebook .fg-table thead th,
+.fg-notebook .fg-table tfoot td,
+.fg-notebook .fg-row,
+.fg-notebook .fg-add-line-row > td,
+.fg-notebook .fg-filler-row > td {
+  background: transparent;
+}
+
+.fg-notebook .fg-table thead th {
+  height: 2.125rem;
+  border-bottom: 1px solid var(--fg-border);
+  color: var(--fg-muted);
+  font-weight: 600;
+}
+
+.fg-notebook .fg-table thead th.fg-pin,
+.fg-notebook .fg-table td.fg-pin {
+  background: var(--fg-bg);
+}
+
+.fg-notebook .fg-row:hover > td.fg-pin {
+  background: color-mix(in oklab, var(--fg-text) 3.5%, var(--fg-bg));
+}
+
+.fg-notebook .fg-table tfoot td {
+  border-top: 1px solid var(--fg-border);
+  background: transparent;
+}
+
+/* Rows hold a faint tint on hover only; numbers and money stay right-aligned via .fg-align-end. */
+.fg-notebook .fg-row:hover,
+.fg-notebook .fg-row:hover > td {
+  background: color-mix(in oklab, var(--fg-text) 3.5%, transparent);
+}
+
+/* Odoo's "Add a line": a text link at the bottom left, flush with the first column. */
+.fg-notebook .fg-add-line-row .fg-link {
+  margin-inline-start: 0;
+  font-weight: 400;
+}
+
+.fg-notebook .fg-field .fg-add-line-row > td,
+.fg-notebook .fg-field.fg-root .fg-add-line-row > td {
+  padding-inline-start: var(--fg-cell-px);
+}
+
+.fg-entry .fg-row > td {
+  cursor: default;
+}
+
+.fg-entry.fg-no-trailing .fg-col-trailing,
+.fg-entry.fg-no-trailing .fg-trailing {
+  display: none;
+}
+
+.fg-entry .fg-table thead th,
+.fg-entry .fg-table tfoot td {
+  position: static;
+}
+
+.fg-entry .fg-table tfoot td {
+  height: 2.375rem;
+}
+
+.fg-add-line-row > td {
+  background: var(--fg-bg);
+}
+
+.fg-add-line-row .fg-link {
+  margin-inline-start: calc(var(--fg-cell-px) * 0.5);
+}
+
+.fg-field .fg-add-line-row > td {
+  padding-inline-start: calc(28px + var(--fg-cell-px));
+}
+
+.fg-filler-row > td {
+  background: var(--fg-bg);
+}
+
+.fg-empty-row > td {
+  height: auto;
+  white-space: normal;
+}
+
+.fg-empty {
+  padding: 3rem 1rem;
+  text-align: center;
+}
+
+.fg-empty-heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.fg-empty-description {
+  margin: 0.25rem 0 0;
+  color: var(--fg-muted);
+}
+
+/* ---------------------------------------------------------------- Drag & drop */
+
+.fg-is-dragging,
+.fg-is-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+.fg-drag-sibling {
+  transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.fg-dragging {
+  position: relative;
+  z-index: 4;
+  background: var(--fg-bg) !important;
+  box-shadow: var(--fg-shadow);
+  outline: 1px solid var(--fg-border-strong);
+  opacity: 0.96;
+}
+
+.fg-dragging > td {
+  background: var(--fg-bg) !important;
+}
+
+.fg-dragging .fg-handle {
+  opacity: 1;
+  color: var(--fg-primary);
+}
+
+/* ---------------------------------------------------------------- Popovers & dialog */
+
+.fg-popover {
+  position: fixed;
+  z-index: 60;
+  max-height: min(24rem, 70vh);
+  overflow: auto;
+  padding: 0.25rem;
+  border-radius: var(--fg-radius);
+  background: var(--fg-bg);
+  color: var(--fg-text);
+  box-shadow: var(--fg-shadow);
+  outline: 1px solid var(--fg-border);
+  font-size: var(--fg-font-size);
+}
+
+.fg-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 12rem;
+}
+
+.fg-menu-title,
+.fg-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.625rem 0.25rem;
+  color: var(--fg-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.fg-panel-title svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.fg-menu-item {
+  display: flex !important;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.375rem 0.625rem !important;
+  border-radius: calc(var(--fg-radius) - 2px);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fg-menu-item:hover,
+.fg-menu-item.fg-active {
+  background: var(--fg-hover) !important;
+}
+
+.fg-menu-danger {
+  color: var(--fg-danger) !important;
+}
+
+.fg-menu-static {
+  cursor: default;
+  color: var(--fg-muted);
+}
+
+.fg-menu-static:hover {
+  background: none !important;
+}
+
+.fg-menu-indent {
+  padding-inline-start: 1.5rem !important;
+}
+
+.fg-menu-toggle::before {
+  content: '';
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+}
+
+.fg-menu-toggle.fg-checked::before {
+  background: var(--fg-primary);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12.207 4.793a1 1 0 0 1 0 1.414l-5 5a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L6.5 9.086l4.293-4.293a1 1 0 0 1 1.414 0z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12.207 4.793a1 1 0 0 1 0 1.414l-5 5a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L6.5 9.086l4.293-4.293a1 1 0 0 1 1.414 0z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.fg-menu-check {
+  cursor: pointer;
+}
+
+.fg-panel {
+  display: flex;
+  gap: 0.25rem;
+  min-width: 18rem;
+}
+
+.fg-panel-col {
+  flex: 1;
+  min-width: 11rem;
+}
+
+.fg-panel-col + .fg-panel-col {
+  border-inline-start: 1px solid var(--fg-border);
+  padding-inline-start: 0.25rem;
+}
+
+.fg-panel-sep {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--fg-border);
+}
+
+.fg-ac {
+  min-width: 15rem;
+  max-width: 28rem;
+}
+
+.fg-ac-item {
+  display: block !important;
+  width: 100%;
+  padding: 0.375rem 0.625rem !important;
+  border-radius: calc(var(--fg-radius) - 2px);
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fg-ac-item.fg-active {
+  background: var(--fg-primary-soft) !important;
+}
+
+.fg-ac-more,
+.fg-ac-create {
+  color: var(--fg-primary) !important;
+}
+
+.fg-ac-create {
+  font-weight: 500;
+}
+
+.fg-ac-empty {
+  padding: 0.5rem 0.625rem;
+  color: var(--fg-muted);
+  font-style: italic;
+}
+
+/* Non-native date / datetime / time picker popover */
+
+.fg-dp {
+  width: 17.25rem;
+  max-height: none;
+  overflow: visible;
+  padding: 0.75rem;
+}
+
+.fg-dp-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.fg-dp-header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.fg-dp-nav {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  border-radius: calc(var(--fg-radius) - 2px);
+  color: var(--fg-muted) !important;
+}
+
+.fg-dp-nav:hover {
+  background: var(--fg-hover) !important;
+  color: var(--fg-text) !important;
+}
+
+.fg-dp-nav svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.fg-portal .fg-dp-month {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 1.75rem;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: calc(var(--fg-radius) - 2px);
+  background: transparent;
+  color: var(--fg-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fg-portal .fg-dp-month:hover,
+.fg-portal .fg-dp-month:focus {
+  background: var(--fg-hover);
+  outline: none;
+}
+
+.dark .fg-portal .fg-dp-month option {
+  background: var(--gray-900, #111827);
+}
+
+.fg-portal .fg-dp-year {
+  width: 4.25rem;
+  height: 1.75rem;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: calc(var(--fg-radius) - 2px);
+  background: transparent;
+  color: var(--fg-text);
+  font: inherit;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.fg-portal .fg-dp-year:hover,
+.fg-portal .fg-dp-year:focus {
+  background: var(--fg-hover);
+  outline: none;
+}
+
+.fg-dp-weekdays,
+.fg-dp-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.fg-dp-weekdays {
+  margin-bottom: 0.25rem;
+}
+
+.fg-dp-weekday {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--fg-muted);
+  line-height: 1.5rem;
+  user-select: none;
+}
+
+.fg-dp-day {
+  display: inline-grid;
+  place-items: center;
+  height: 2rem;
+  border-radius: calc(var(--fg-radius) - 2px);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-text) !important;
+  transition: background-color 0.1s, color 0.1s;
+}
+
+.fg-dp-day:not(:disabled):hover {
+  background: var(--fg-hover) !important;
+}
+
+.fg-dp-day.fg-dp-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.fg-dp-day.fg-dp-today:not(.fg-dp-selected):not(.fg-dp-disabled) {
+  color: var(--fg-primary) !important;
+  font-weight: 600;
+}
+
+.fg-dp-day.fg-dp-focused:not(.fg-dp-selected) {
+  box-shadow: inset 0 0 0 1.5px var(--fg-primary);
+}
+
+.fg-dp-day.fg-dp-selected {
+  background: var(--primary-600, #2563eb) !important;
+  color: #fff !important;
+  font-weight: 600;
+}
+
+.fg-dp-day.fg-dp-disabled {
+  opacity: 0.35;
+  cursor: not-allowed !important;
+}
+
+.fg-dp-time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--fg-border);
+}
+
+.fg-dp-time-sec {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.fg-portal .fg-dp-time-input {
+  width: 3rem;
+  height: 1.875rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--fg-border-strong);
+  border-radius: calc(var(--fg-radius) - 2px);
+  background: var(--fg-bg);
+  color: var(--fg-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.fg-portal .fg-dp-time-input:focus {
+  border-color: var(--fg-primary);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--fg-primary-soft);
+}
+
+.fg-dp-time-sep {
+  color: var(--fg-muted);
+  font-weight: 600;
+}
+
+.fg-dp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0.375rem;
+  border-top: 1px solid var(--fg-border);
+}
+
+.fg-dp-action {
+  padding: 0.25rem 0.5rem !important;
+  border-radius: calc(var(--fg-radius) - 2px);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--fg-primary) !important;
+}
+
+.fg-dp-action:hover:not(:disabled) {
+  background: var(--fg-primary-soft) !important;
+}
+
+.fg-dp-action:disabled {
+  opacity: 0.4;
+  cursor: not-allowed !important;
+}
+
+.fg-dp-action.fg-dp-clear {
+  color: var(--fg-muted) !important;
+}
+
+.fg-dp-action.fg-dp-clear:hover {
+  background: var(--fg-hover) !important;
+  color: var(--fg-text) !important;
+}
+
+.fg-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: start center;
+  padding: 10vh 1rem 1rem;
+  background: rgb(0 0 0 / 0.4);
+}
+
+.fg-dialog {
+  width: min(32rem, 100%);
+  border-radius: calc(var(--fg-radius) + 0.25rem);
+  background: var(--fg-bg);
+  color: var(--fg-text);
+  box-shadow: var(--fg-shadow);
+}
+
+.fg-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--fg-border);
+}
+
+.fg-dialog-header h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.fg-dialog-close {
+  font-size: 1.375rem;
+  line-height: 1;
+  color: var(--fg-muted) !important;
+}
+
+.fg-dialog-body {
+  padding: 1rem 1.25rem;
+  line-height: 1.5;
+}
+
+.fg-dialog-details {
+  margin: 0;
+  padding: 0 1.25rem 1rem;
+  display: grid;
+  gap: 0.375rem;
+}
+
+.fg-dialog-detail {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: 0.75rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.375rem;
+  background: var(--fg-group-bg);
+}
+
+.fg-dialog-detail dt {
+  color: var(--fg-muted);
+}
+
+.fg-dialog-detail dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fg-dialog-footer {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem 1rem;
+  border-top: 1px solid var(--fg-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-drag-sibling,
+  .fg-sort-icon,
+  .fg-caret,
+  .fg-switch,
+  .fg-switch > span {
+    transition: none;
+  }
+
+  .fg-shake,
+  .fg-progress-line {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Mobile cards */
+
+/*
+ * Opt-in (`Grid::cards()` puts `.fg-cards` on the root). Up to 640px each row of the SAME table is restyled
+ * as a card, so one set of rows, one edit state machine and one fetch drive both layouts; above 640px nothing
+ * here applies. Keep the breakpoint in sync with CARDS_QUERY in the JS. Everything is a design token:
+ * radius, borders, tints and the selected colour come from --fg-*, the frame keeps `fi-ta-ctn` (theme card).
+ * The drag handle and column resizers are not offered on phones: a reorder gesture would fight vertical
+ * scrolling, so records are reordered on wider screens.
+ */
+.fg-cardbar {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .fg-root.fg-cards {
+    display: flex;
+    flex-direction: column;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  /* The toolbar's parts become the root's flex items, so the pager can follow the cards. */
+  .fg-root.fg-cards > .fg-toolbar {
+    display: contents;
+  }
+
+  .fg-root.fg-cards .fg-toolbar-start {
+    order: 1;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    min-height: 0;
+  }
+
+  .fg-root.fg-cards .fg-toolbar-start > * {
+    margin-bottom: 0.625rem;
+  }
+
+  .fg-root.fg-cards .fg-icon-btn {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .fg-root.fg-cards .fg-search {
+    order: 2;
+    flex: none;
+    width: 100%;
+    max-width: none;
+    margin: 0 0 0.625rem;
+    min-height: 2.75rem;
+  }
+
+  .fg-root.fg-cards .fg-select-all {
+    order: 3;
+  }
+
+  .fg-root.fg-cards .fg-frame {
+    order: 4;
+  }
+
+  .fg-root.fg-cards .fg-pager {
+    order: 5;
+  }
+
+  /* Pager: a bar that stays reachable below the cards. z-index sits under Filament's topbar and sidebar. */
+  .fg-root.fg-cards .fg-pager {
+    position: sticky;
+    bottom: calc(0.5rem + env(safe-area-inset-bottom));
+    z-index: 4;
+    display: flex;
+    justify-content: space-between;
+    margin: 0.75rem 0 0;
+    padding: 0.4375rem 0.5rem;
+    border: 1px solid var(--fg-border);
+    border-radius: var(--fg-radius);
+    background: var(--fg-bg);
+    box-shadow: var(--fg-shadow);
+  }
+
+  .fg-root.fg-cards .fg-pager-range,
+  .fg-root.fg-cards .fg-pager-input,
+  .fg-root.fg-cards .fg-pager-size {
+    height: 2.5rem;
+  }
+
+  .fg-root.fg-cards .fg-pager-btn {
+    width: 2.75rem;
+    height: 2.5rem;
+  }
+
+  /* 16px keeps iOS from zooming the page when a field is focused. */
+  .fg-root.fg-cards :is(.fg-input, .fg-select, .fg-search-input, .fg-pager-input, .fg-pager-size, .fg-cardbar-sort, .fg-date-trigger) {
+    font-size: 16px;
+  }
+
+  /* ---- Frame: the cards flow with the page, no inner scroll box. */
+  .fg-root.fg-cards .fg-frame {
+    display: block;
+    max-height: none;
+  }
+
+  .fg-root.fg-cards .fg-scroll {
+    overflow: visible;
+  }
+
+  .fg-root.fg-cards .fg-frame.fg-more-x::after {
+    content: none;
+  }
+
+  .fg-root.fg-cards .fg-xbar {
+    display: none !important;
+  }
+
+  .fg-root.fg-cards .fg-progress-line {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    margin: 0;
+  }
+
+  /* Header strip: what the table header offers on wider screens (select all, sort, optional columns). */
+  .fg-root.fg-cards .fg-cardbar {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    padding-inline-end: 0.25rem;
+    border-bottom: 1px solid var(--fg-border-strong);
+    background: var(--fg-group-bg);
+  }
+
+  .fg-cardbar-all {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 0.625rem;
+    white-space: nowrap;
+    min-height: 2.75rem;
+    padding-inline: 0.875rem;
+    color: var(--fg-muted);
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .fg-cardbar-sort {
+    min-width: 0;
+    max-width: 55%;
+    height: 2.25rem;
+    margin-inline-start: auto;
+    padding: 0 1.75rem 0 0.625rem;
+    border: 1px solid var(--fg-border-strong);
+    border-radius: 0.375rem;
+    background-color: var(--fg-bg);
+    color: var(--fg-text);
+    text-overflow: ellipsis;
+  }
+
+  .fg-cardbar-sort:focus-visible {
+    border-color: var(--fg-primary);
+    outline: none;
+  }
+
+  .fg-cardbar-cols {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-inline-start: auto;
+    border-radius: 0.375rem;
+    color: var(--fg-muted) !important;
+  }
+
+  .fg-cardbar-sort + .fg-cardbar-cols {
+    margin-inline-start: 0;
+  }
+
+  .fg-cardbar-cols svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  /* ---- The table stops being a table. */
+  .fg-root.fg-cards .fg-table,
+  .fg-root.fg-cards .fg-table tbody,
+  .fg-root.fg-cards .fg-table tfoot,
+  .fg-root.fg-cards .fg-table tr,
+  .fg-root.fg-cards .fg-table td {
+    display: block;
+  }
+
+  .fg-root.fg-cards .fg-table {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .fg-root.fg-cards .fg-table colgroup,
+  .fg-root.fg-cards .fg-table thead,
+  .fg-root.fg-cards .fg-handle-cell,
+  .fg-root.fg-cards .fg-pin {
+    position: static;
+    left: auto !important;
+    right: auto !important;
+    z-index: auto;
+    box-shadow: none;
+  }
+
+  .fg-root.fg-cards .fg-resizer,
+  .fg-root.fg-cards .fg-filler-row,
+  .fg-root.fg-cards .fg-group-row .fg-agg,
+  .fg-root.fg-cards .fg-group-row .fg-trailing,
+  .fg-root.fg-cards .fg-table tfoot td:empty {
+    display: none !important;
+  }
+
+  .fg-root.fg-cards .fg-table td {
+    height: auto;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    white-space: normal;
+  }
+
+  /* ---- Card */
+  .fg-root.fg-cards .fg-table .fg-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 0;
+    row-gap: 0.25rem;
+    padding: 0.875rem;
+    background: var(--fg-bg);
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .fg-root.fg-cards .fg-row + .fg-row {
+    border-top: 1px solid var(--fg-border);
+  }
+
+  .fg-root.fg-cards .fg-row-link,
+  .fg-root.fg-cards .fg-row-link > td {
+    cursor: pointer;
+  }
+
+  /* No sticky hover on touch; a press tints the card instead. */
+  .fg-root.fg-cards .fg-row:hover:not(.fg-row-selected):not(.fg-row-editing) {
+    background: var(--fg-bg);
+  }
+
+  .fg-root.fg-cards .fg-row:active:not(.fg-row-editing):not(.fg-row-selected) {
+    background: var(--fg-hover);
+  }
+
+  .fg-root.fg-cards .fg-row-selected,
+  .fg-root.fg-cards .fg-row-selected:hover,
+  .fg-root.fg-cards .fg-row-selected:active {
+    background: var(--fg-selected);
+    box-shadow: inset 3px 0 0 var(--fg-primary);
+  }
+
+  .fg-root.fg-cards .fg-row-editing,
+  .fg-root.fg-cards .fg-row-editing:hover {
+    background: var(--fg-bg);
+    box-shadow: inset 0 0 0 1px var(--fg-primary);
+  }
+
+  .fg-root.fg-cards .fg-row-editing > td,
+  .fg-root.fg-cards .fg-row-focused > td:first-child {
+    box-shadow: none;
+  }
+
+  /* Title: one line, semibold, ellipsis. */
+  .fg-root.fg-cards .fg-row > td.fg-card-title {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    min-height: 1.5rem;
+    margin-bottom: 0.125rem;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    text-align: start !important;
+  }
+
+  /* Body: a label (muted, small) and its value on one line. */
+  .fg-root.fg-cards .fg-row > td.fg-cell:not(.fg-card-title) {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 1.75rem;
+  }
+
+  .fg-root.fg-cards .fg-row > td.fg-cell:not(.fg-card-title)::before {
+    content: attr(data-fg-label);
+    flex: 0 1 auto;
+    max-width: 45%;
+    overflow: hidden;
+    color: var(--fg-muted);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .fg-root.fg-cards .fg-row > td.fg-cell:not(.fg-card-title) > .fg-cell-content {
+    min-width: 0;
+    text-align: end;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .fg-root.fg-cards .fg-row > td.fg-card-title > .fg-cell-content {
+    text-align: start;
+  }
+
+  .fg-root.fg-cards .fg-row > td.fg-card-hidden:not(.fg-card-title),
+  .fg-root.fg-cards .fg-row > td.fg-card-blank:not(.fg-card-title) {
+    display: none;
+  }
+
+  .fg-root.fg-cards .fg-row > td.fg-cell-editing {
+    padding-block: 0.125rem !important;
+  }
+
+  /* Editors line up in one column whatever the label width. */
+  .fg-root.fg-cards .fg-row > td.fg-cell-editing:not(.fg-card-title)::before {
+    flex: 0 0 6rem;
+    max-width: 6rem;
+  }
+
+  .fg-root.fg-cards .fg-cell-editing > .fg-editor {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* Editors: boxed and finger-sized instead of the table's underline. */
+  .fg-root.fg-cards .fg-input,
+  .fg-root.fg-cards .fg-select {
+    height: 2.5rem;
+    padding: 0 0.625rem;
+    border: 1px solid var(--fg-border-strong);
+    border-radius: 0.375rem;
+    background: var(--fg-bg);
+    line-height: 2.5rem;
+  }
+
+  .fg-root.fg-cards .fg-input:focus,
+  .fg-root.fg-cards .fg-select:focus {
+    border-color: var(--fg-primary);
+    box-shadow: 0 0 0 3px var(--fg-primary-soft);
+  }
+
+  .fg-root.fg-cards .fg-tags-editor {
+    min-height: 2.5rem;
+    padding-inline: 0.375rem;
+    border: 1px solid var(--fg-border-strong);
+    border-radius: 0.375rem;
+  }
+
+  .fg-root.fg-cards .fg-tags-editor .fg-input {
+    height: 2.25rem;
+    border: 0;
+    box-shadow: none;
+  }
+
+  /* Selection: a 44px hit area at the card's top-right; the box itself stays the themed checkbox. */
+  .fg-root.fg-cards .fg-row > td.fg-check-cell {
+    grid-column: 3;
+    grid-row: 1;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.625rem -0.5rem -0.625rem 0;
+  }
+
+  .fg-root.fg-cards .fg-check-cell .fg-cb {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  /* Row icons (open, delete) sit beside the checkbox. */
+  .fg-root.fg-cards .fg-row > td.fg-trailing {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    margin: -0.375rem 0;
+  }
+
+  .fg-root.fg-cards .fg-row-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .fg-root.fg-cards.fg-no-trailing .fg-row > td.fg-trailing {
+    display: none;
+  }
+
+  /* ---- Groups, footer, add line, empty */
+  .fg-root.fg-cards .fg-group-row {
+    padding: 0.625rem 0.875rem;
+    border-top: 1px solid var(--fg-border);
+    background: var(--fg-group-bg);
+  }
+
+  .fg-root.fg-cards .fg-group-row .fg-group-label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-height: 1.75rem;
+  }
+
+  .fg-root.fg-cards .fg-table tfoot {
+    padding: 0.625rem 0.875rem;
+    border-top: 1px solid var(--fg-border-strong);
+    background: var(--fg-group-bg);
+  }
+
+  .fg-root.fg-cards .fg-table tfoot td {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 1.75rem;
+    border: 0;
+    background: transparent;
+    font-weight: 600;
+    text-align: end !important;
+  }
+
+  .fg-root.fg-cards .fg-table tfoot td::before {
+    content: attr(data-fg-label);
+    color: var(--fg-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-align: start;
+  }
+
+  .fg-root.fg-cards .fg-add-line-row > td {
+    padding: 0.625rem 0.875rem !important;
+  }
+
+  .fg-root.fg-cards .fg-add-line-row .fg-link {
+    margin-inline-start: 0;
+  }
+
+  .fg-root.fg-cards .fg-empty-row > td {
+    padding: 0;
+  }
+
+  .fg-root.fg-cards .fg-empty {
+    padding: 2.5rem 1.25rem;
+  }
+
+  /* ---- Inside an Odoo notebook the cards are flush, like the table rows there. */
+  .fg-notebook .fg-root.fg-cards .fg-cardbar,
+  .fg-notebook .fg-root.fg-cards .fg-table tfoot,
+  .fg-notebook .fg-root.fg-cards .fg-group-row {
+    background: transparent;
+  }
+
+  .fg-notebook .fg-root.fg-cards .fg-row:not(.fg-row-selected),
+  .fg-notebook .fg-root.fg-cards .fg-row:not(.fg-row-selected):hover {
+    background: transparent;
+  }
+
+  .fg-notebook .fg-root.fg-cards .fg-row-selected {
+    background: var(--fg-selected);
+  }
+
+  /* Touch leaves :hover behind after a tap; the table's per-cell hover tint must not stick to a card. */
+  .fg-notebook .fg-root.fg-cards .fg-row > td {
+    background: transparent;
+  }
+}

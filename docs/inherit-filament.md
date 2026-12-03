@@ -1,0 +1,30 @@
+# Inheriting Filament in `filament-grid`
+
+## Pattern established by `DateColumn`
+
+`filament-grid` keeps its browser-owned Alpine row engine (`wire:ignore`, JSON endpoints, teleported overlays) and does **not** extend `Filament\Tables\Columns\Column` (which requires a mounted `Table` and fails inside `GridField` / `GridEntry`). Instead, each grid column:
+
+1. **Wraps a real Filament Form component** (`DateTimePicker`, `TextInput`, `Select`, `Toggle`, …) standalone for editing configuration, defaults, state casting, and validation rules (`getValidationRules()`), with `clone` isolation in `__clone()` and an escape hatch (`getPicker()` / `getField()`).
+2. **Mirrors Filament `TextColumn` / `TextEntry` display formatting** on the server in `renderState()` using schema-free `Filament\Support` primitives (`HasDefaultDataFormattingSettings` on `Grid`, `FilamentTimezone`, `HasLabel`/`HasColor`/`HasIcon` contracts, `EvaluatesClosures`), so Page grids, `GridField`, and `GridEntry` render identical formatted state.
+3. **Exports resolved config to JSON** (`getExtraClientConfig()`) to drive inline inputs and teleported overlays in `.fg-portal` — avoiding overflow clipping, keyboard state-machine conflicts, and Filament `^4`/`^5` JS template drift.
+
+## Ordered migration roadmap
+
+| Order | Column | Filament classes / traits to inherit | Features gained | Effort | Risk |
+|---|---|---|---|---|---|
+| 1 | **Base `Column`** | `Filament\Support\Concerns\{HasColor,HasIcon,HasWeight,HasFontFamily}`, `Filament\Tables\Columns\Concerns\CanFormatState` semantics (`prefix`, `suffix`, `limit`, `words`, `placeholder`, `copyable`) | Shared display helpers across all columns & `GridEntry`, closure-friendly alignment (`Alignment` enum + string), Filament color/icon resolution | Medium | Low — additive methods; keep `width(?int)` pixel signature |
+| 2 | **Text** | Wrap `Filament\Forms\Components\TextInput` | `email()`, `url()`, `tel()`, `numeric()`, `minLength()`, `maxLength()`, `regex()`, `autocomplete()`, `autocapitalize()`, `mask()`, `trim()`, `stripCharacters()`, `unique()`/`exists()` validation; display `limit()`, `words()`, `markdown()`, `prefix()`/`suffix()` | Low | Low — native `<input>` maps 1:1; `mask()` needs optional Alpine mask directive |
+| 3 | **Number & Money** | Wrap `Filament\Forms\Components\TextInput` (`numeric()`/`integer()`) + `Illuminate\Support\Number` (matching `TextColumn::numeric()` & `money()`) | `minValue()`, `maxValue()`, `step()`, `decimalPlaces`, `decimalSeparator`, `thousandsSeparator`, `divideBy` (cents), `Grid::defaultCurrency()` & `defaultNumberLocale()`, `Number::currency()` / `Number::format()` | Low | Low — preserve client-side `Intl.NumberFormat` aggregate config |
+| 4 | **Boolean** | Wrap `Filament\Forms\Components\Toggle` / `Checkbox` + `IconColumn::boolean()` display options | `onIcon()`, `offIcon()`, `onColor()`, `offColor()`, `accepted()`/`declined()` rules, custom true/false icons & colors in read mode and `GridEntry` | Low | Low — keep `data-fg-quick="toggle"` fast path |
+| 5 | **Select** | Wrap `Filament\Forms\Components\Select` (static options + enum + `CanBeNative`, `CanDisableOptions`) | `options()` (array/enum/Closure), `disableOptionWhen()`, `native(false)` searchable popover in `.fg-portal`, `selectablePlaceholder()`, `in()` / `Rule::enum()` validation, optgroups | Medium | Medium — non-native dropdown must share teleported keyboard nav (`Tab`/`Enter`/`Escape`) |
+| 6 | **Badge** | Extend migrated `SelectColumn` + `Filament\Support\View\Components\BadgeComponent` + `FilamentColor` / `HasIcon` | `color(string\|array\|Closure)`, `colors()`, `icon()`, `iconPosition()`, `HasColor`/`HasIcon` enum contracts, Filament's `.fi-badge` theme classes (replaces inline CSS custom properties) | Low | Low — verify dark mode & chrome themes against `.fi-badge` |
+| 7 | **BelongsTo** | Wrap `Filament\Forms\Components\Select` (`relationship()`, `searchable()`, `preload()`, `getOptionLabelFromRecordUsing()`, `createOptionUsing()`) | Filament's `RelationshipJoiner` / `apply_search_constraint()`, custom record labels, scoped query modifiers, `disableOptionWhen()`, optional modal create form later | High | High — keep grid's renderless `search`/`quickCreate` JSON endpoints and `"Search More…"` / `"Create …"` UX |
+| 8 | **Tags** | Wrap `Filament\Forms\Components\Select::multiple()` (relationship) or `TagsInput` (array/JSON column) | Support both `BelongsToMany` relations and plain JSON array tags, `maxItems()`, `minItems()`, `suggestions()`, `separator()`, `reorderable` tag chips | Medium | Medium — split relation-backed vs array-backed dehydration cleanly |
+| 9 | **Priority** | Custom grid widget (no direct Filament equivalent); reuse `Column` base color/icon/tooltip traits | `color()`, `icon()` (custom glyph beyond stars), `tooltip()` | Low | Very low — keep Odoo quick-edit star widget |
+| 10 | **Progress** | Custom read-only widget (no built-in Filament column); reuse `Column` base color/suffix/tooltip traits | `color()` thresholds (e.g. danger/warning/success by %), `formatStateUsing()`, `GridEntry` parity | Low | Very low — read-only display |
+
+## Cross-cutting notes (`GridField` & `GridEntry`)
+
+- **`GridEntry` (infolists):** Automatically inherits every display enhancement above because `RowPresenter` calls `$column->renderCell($record)`. No separate entry hierarchy is needed.
+- **`GridField` (forms):** Reuses the same wrapped Filament Form components' `getValidationRules()` and `dehydrate()` inside `GridEndpoints::validateAndFill()` and `GridField::saveToRelationship()`.
+- **Filament `^4` / `^5` guardrails:** Only rely on stable public PHP APIs (`DateTimePicker`, `TextInput`, `Select`, `Toggle`, `HasDefaultDataFormattingSettings`, `FilamentTimezone`, `StateCast`s). Do **not** couple Blade templates to Filament's internal Alpine component internals (`date-time-picker.js`, `select.js`), which changed markup and property names between v4 and v5 and assume non-teleported DOM inside a form schema.
