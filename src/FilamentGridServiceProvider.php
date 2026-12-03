@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Coolsam\FilamentGrid;
 
+use Coolsam\FilamentGrid\Commands\InstallCommand;
 use Filament\Support\Assets\AlpineComponent;
 use Filament\Support\Assets\Asset;
 use Filament\Support\Assets\Css;
@@ -26,7 +27,8 @@ class FilamentGridServiceProvider extends PackageServiceProvider
             ->hasConfigFile()
             ->hasViews(static::$viewNamespace)
             ->hasTranslations()
-            ->hasMigration('create_filament_grid_preferences_table');
+            ->hasMigration('create_filament_grid_preferences_table')
+            ->hasCommand(InstallCommand::class);
     }
 
     public function packageBooted(): void
