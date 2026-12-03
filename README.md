@@ -7,6 +7,7 @@ An Odoo-style list grid for Filament v4 and v5. A list page renders this grid in
 [![PHP Version](https://img.shields.io/badge/PHP-%3E%3D8.2%20%3C8.6-777BB4?style=for-the-badge&logo=php&logoColor=white&labelColor=1e2340)](https://packagist.org/packages/coolsam/filament-grid)
 [![Filament Version](https://img.shields.io/badge/Filament-%5E4.0%20%7C%20%5E5.0-5b5bf0?style=for-the-badge&labelColor=1e2340&logoColor=white)](https://packagist.org/packages/coolsam/filament-grid)
 [![License: MIT](https://img.shields.io/badge/license-MIT-5b5bf0?style=for-the-badge&logo=opensourceinitiative&logoColor=white&labelColor=1e2340)](https://github.com/coolsam726/filament-grid)
+[![Plumb score](https://plumbphp.dev/badges/coolsam/filament-grid/composite.svg)](https://plumbphp.dev/packages/coolsam/filament-grid)
 
 ![Orders list](docs/images/orders-grid.png)
 

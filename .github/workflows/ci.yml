@@ -24,10 +24,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: ${{ matrix.php }}
           extensions: bcmath, curl, dom, fileinfo, intl, libxml, mbstring, pcntl, pdo, pdo_sqlite, sqlite, zip
@@ -35,7 +35,7 @@ jobs:
           tools: composer:v2
 
       - name: Cache Composer packages
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.composer/cache/files
           key: composer-${{ runner.os }}-php${{ matrix.php }}-${{ hashFiles('composer.json') }}
@@ -55,10 +55,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: "8.5"
           extensions: bcmath, curl, dom, fileinfo, intl, libxml, mbstring, pcntl, pdo, pdo_sqlite, sqlite, zip
@@ -66,7 +66,7 @@ jobs:
           tools: composer:v2
 
       - name: Cache Composer packages
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.composer/cache/files
           key: composer-${{ runner.os }}-php8.5-${{ hashFiles('composer.json') }}
@@ -82,3 +82,67 @@ jobs:
 
       - name: Run Larastan
         run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress
+
+  plumb:
+    name: Plumb
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Require a Plumb score of 100
+        env:
+          PLUMB_URL: https://plumbphp.dev/api/v1/packages/coolsam/filament-grid
+          ON_DEFAULT_BRANCH: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          python3 << 'PY'
+          import json, os, time, urllib.error, urllib.request
+
+          url = os.environ["PLUMB_URL"]
+
+          def load(method="GET"):
+              request = urllib.request.Request(
+                  url,
+                  data=b"" if method == "POST" else None,
+                  method=method,
+                  headers={"User-Agent": "filament-grid-ci"},
+              )
+              try:
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      return response.status, json.load(response)
+              except urllib.error.HTTPError as error:
+                  body = error.read().decode()
+                  print(body)
+                  raise SystemExit(error.code)
+
+          def score_of(payload):
+              return payload["data"]["latest_scan"]["scores"]["composite"]
+
+          def show_gaps(payload):
+              scan = payload["data"]["latest_scan"]
+              print(f"Plumb composite: {scan['scores']['composite']}")
+              print(f"Scanned at: {scan['scanned_at']}")
+              for check in scan["check_results"]:
+                  if check["status"] in ("pass", "not_applicable"):
+                      continue
+                  evidence = check.get("evidence") or {}
+                  reason = evidence.get("reason") or evidence.get("verdict_reason") or ""
+                  print(f"  {check['status']}: {check['check_id']} — {reason}")
+
+          if os.environ.get("ON_DEFAULT_BRANCH") == "true":
+              status, queued = load("POST")
+              message = queued.get("message", "") if isinstance(queued, dict) else ""
+              print(f"Scan request HTTP {status}: {message}")
+              if status == 202:
+                  deadline = time.time() + 180
+                  baseline = score_of(load()[1])
+                  while time.time() < deadline:
+                      time.sleep(20)
+                      payload = load()[1]
+                      if score_of(payload) != baseline or score_of(payload) == 100:
+                          break
+
+          payload = load()[1]
+          show_gaps(payload)
+          if score_of(payload) != 100:
+              print("Plumb scores the default branch on GitHub and the latest Packagist release, not this pull request.")
+              raise SystemExit(1)
+          PY
