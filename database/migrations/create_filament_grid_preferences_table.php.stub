@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create(config('filament-grid.preferences.table', 'filament_grid_preferences'), function (Blueprint $table) {
+            $table->id();
+            $table->string('user_type')->nullable();
+            $table->string('user_id');
+            $table->string('grid');
+            $table->json('payload');
+            $table->timestamps();
+
+            $table->unique(['user_type', 'user_id', 'grid']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists(config('filament-grid.preferences.table', 'filament_grid_preferences'));
+    }
+};
