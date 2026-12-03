@@ -1,6 +1,6 @@
 # Filament Grid
 
-An Odoo-style list grid for Filament v4 and v5. A list page renders this grid instead of a table, and the same columns drive an editable form field and a read-only infolist entry.
+An Odoo-style list grid for Filament v4 and v5. It is a separate grid, not a patch of Filament tables: a list page renders this grid instead of a table, and the same columns drive an editable `GridField` (has-many, has-one, or belongs-to-many) and a read-only `GridEntry`. Lists can be inline-editable or read-only, with grouping, filters, search, sort, optional columns, column resize, drag-to-reorder columns, drag-handle row reorder, pinned columns, and multi-edit. `GridField` edits related lines inside a form. `GridEntry` shows the same columns read-only. Mobile cards are opt-in. Column visibility, column order, column widths, and page size are remembered per user per grid.
 
 [![Packagist Version](https://img.shields.io/packagist/v/coolsam/filament-grid?style=for-the-badge&logo=packagist&logoColor=white&labelColor=1e2340&color=5b5bf0)](https://packagist.org/packages/coolsam/filament-grid)
 [![Packagist Downloads](https://img.shields.io/packagist/dt/coolsam/filament-grid?style=for-the-badge&logo=packagist&logoColor=white&labelColor=1e2340&color=4545d8)](https://packagist.org/packages/coolsam/filament-grid)
@@ -16,7 +16,7 @@ _Orders list._
 
 PHP `^8.2` and `filament/filament` `^4.0` or `^5.0`, from this package's `composer.json`.
 
-Install the Laravel and Livewire versions your Filament release requires. Current Filament 4.x (`filament/support` 4.x) requires `illuminate/contracts` `^11.28`, `^12.0`, or `^13.0`, and Livewire `^3.8.12`. Current Filament 5.x (`filament/support` 5.12) requires the same Laravel constraint and Livewire `^4.4.9`.
+This package does not constrain Laravel or Livewire. Install the Laravel and Livewire versions your Filament release requires. Current Filament 4.x (`filament/support` 4.x) requires `illuminate/contracts` `^11.28`, `^12.0`, or `^13.0`, and Livewire `^3.8.12`. Current Filament 5.x (`filament/support` 5.12) requires the same Laravel constraint and Livewire `^4.4.9`.
 
 Composer discovers the service provider. There is no panel plugin to register.
 
@@ -24,12 +24,20 @@ Composer discovers the service provider. There is no panel plugin to register.
 
 ```bash
 composer require coolsam/filament-grid
-php artisan filament:assets
+php artisan filament-grid:install
 ```
 
-`filament:assets` publishes the Alpine component and stylesheet registered by `FilamentGridServiceProvider` (`coolsam/filament-grid`). The grid loads that CSS when it renders. Run the command again after you upgrade the package.
+`filament-grid:install` is the install step. It runs `php artisan filament:assets`, publishes the config and the preferences migration, writes `FILAMENT_GRID_PREFERENCES` to `.env` when that key is absent (`local` by default), and runs migrations. `--force` overwrites published config and migration files. `--no-migrate` skips migrations. `--preferences=local` or `--preferences=database` sets the driver in `.env`. An existing `FILAMENT_GRID_PREFERENCES` line is left unchanged when `--preferences` is omitted.
 
-Column preferences default to the browser (`localStorage`). To store them in the database, publish the config and the migration, then migrate:
+`filament:assets` publishes the Alpine component and stylesheet registered by `FilamentGridServiceProvider` (`coolsam/filament-grid`). The grid loads that CSS when it renders. Run `php artisan filament-grid:install` again after you upgrade the package.
+
+Column preferences default to the browser (`localStorage`). To store them in the database, install with the database driver:
+
+```bash
+php artisan filament-grid:install --preferences=database
+```
+
+That publishes the config and migration, migrates, and sets the env key. The same publish and migrate steps on their own are:
 
 ```bash
 php artisan vendor:publish --tag=filament-grid-config
@@ -49,7 +57,7 @@ FILAMENT_GRID_PREFERENCES=database
 
 A grid can override the driver with `->preferencesDriver('local')` or `->preferencesDriver('database')`.
 
-For local development of this repository, add a path repository in the app and require the dev version:
+For local development of this repository, add a path repository in the app and require the dev version. That is not the normal install:
 
 ```json
 "repositories": [
