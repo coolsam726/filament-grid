@@ -20,6 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         # composer.json requires php: >=8.2 <8.6.
+        # 8.6 is omitted until Laravel supports it.
         php: ["8.2", "8.3", "8.4", "8.5"]
 
     steps:
@@ -85,6 +86,7 @@ jobs:
 
   plumb:
     name: Plumb
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
 
     steps:
