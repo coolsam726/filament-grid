@@ -4,7 +4,7 @@ An Odoo-style list grid for Filament v4 and v5. A list page renders this grid in
 
 [![Packagist Version](https://img.shields.io/packagist/v/coolsam/filament-grid?style=for-the-badge&logo=packagist&logoColor=white&labelColor=1e2340&color=5b5bf0)](https://packagist.org/packages/coolsam/filament-grid)
 [![Packagist Downloads](https://img.shields.io/packagist/dt/coolsam/filament-grid?style=for-the-badge&logo=packagist&logoColor=white&labelColor=1e2340&color=4545d8)](https://packagist.org/packages/coolsam/filament-grid)
-[![PHP Version](https://img.shields.io/badge/PHP-%3E%3D8.2%20%3C8.6-777BB4?style=for-the-badge&logo=php&logoColor=white&labelColor=1e2340)](https://packagist.org/packages/coolsam/filament-grid)
+[![PHP Version](https://img.shields.io/badge/PHP-%5E8.2-777BB4?style=for-the-badge&logo=php&logoColor=white&labelColor=1e2340)](https://packagist.org/packages/coolsam/filament-grid)
 [![Filament Version](https://img.shields.io/badge/Filament-%5E4.0%20%7C%20%5E5.0-5b5bf0?style=for-the-badge&labelColor=1e2340&logoColor=white)](https://packagist.org/packages/coolsam/filament-grid)
 [![License: MIT](https://img.shields.io/badge/license-MIT-5b5bf0?style=for-the-badge&logo=opensourceinitiative&logoColor=white&labelColor=1e2340)](https://github.com/coolsam726/filament-grid)
 [![Plumb score](https://plumbphp.dev/badges/coolsam/filament-grid/composite.svg)](https://plumbphp.dev/packages/coolsam/filament-grid)
@@ -13,7 +13,7 @@ An Odoo-style list grid for Filament v4 and v5. A list page renders this grid in
 
 ## Requirements
 
-PHP `>=8.2 <8.6` and `filament/filament` `^4.0` or `^5.0`, from this package's `composer.json`.
+PHP `^8.2` and `filament/filament` `^4.0` or `^5.0`, from this package's `composer.json`.
 
 This package does not constrain Laravel or Livewire. Install the Laravel and Livewire versions your Filament release requires. Current Filament 4.x (`filament/support` 4.x) requires `illuminate/contracts` `^11.28`, `^12.0`, or `^13.0`, and Livewire `^3.8.12`. Current Filament 5.x (`filament/support` 5.12) requires the same Laravel constraint and Livewire `^4.4.9`.
 

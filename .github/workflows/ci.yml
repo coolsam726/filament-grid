@@ -19,8 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # composer.json requires php: >=8.2 <8.6.
-        # 8.6 is omitted until Laravel supports it.
+        # composer.json requires php: ^8.2.
+        # 8.6 is allowed by that constraint, but it is not part of this matrix yet.
         php: ["8.2", "8.3", "8.4", "8.5"]
 
     steps:
