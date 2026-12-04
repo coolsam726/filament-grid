@@ -9,9 +9,7 @@ An Odoo-style list grid for Filament v4 and v5. A list page renders this grid in
 [![License: MIT](https://img.shields.io/badge/license-MIT-5b5bf0?style=for-the-badge&logo=opensourceinitiative&logoColor=white&labelColor=1e2340)](https://github.com/coolsam726/filament-grid)
 [![Plumb score](https://plumbphp.dev/badges/coolsam/filament-grid/composite.svg)](https://plumbphp.dev/packages/coolsam/filament-grid)
 
-![Orders list](docs/images/orders-grid.png)
-
-_Orders list._
+![Filament Grid](docs/images/thumbnail.png)
 
 ## Requirements
 
