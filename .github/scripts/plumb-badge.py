@@ -37,7 +37,7 @@ badge = {
     "color": color.group(1),
     "labelColor": "1e2340",
     "logoSvg": LOGO,
-    "cacheSeconds": 3600,
+    "cacheSeconds": 300,
 }
 
 with open(output, "w") as file:
