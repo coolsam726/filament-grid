@@ -14,6 +14,8 @@ return [
     'filters' => 'Filters',
     'group_by' => 'Group By',
     'clear' => 'Clear',
+    'remove' => 'Remove',
+    'or' => 'or',
     'optional_columns' => 'Optional columns',
     'selected' => ':count selected',
     'select_all' => 'Select all :count',
