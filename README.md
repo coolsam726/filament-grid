@@ -430,6 +430,8 @@ TextColumn::make('number')->required()->searchable()->sortable(),
 
 `NumberColumn` is right-aligned. `decimals()` sets the fraction digits. `integer()` drops them. `minValue()` and `maxValue()` bound the editor.
 
+Numbers display in the column's `locale()`, else the grid's `defaultNumberLocale()`, else the app locale, as Filament's `numeric()` does: `1,234.50` in English, `1.234,50` in German. The editor shows `1234.50`. Typing the locale's own decimal separator works too, so `1234,5` saves 1234.5 in German.
+
 ```php
 NumberColumn::make('quantity')->decimals(2)->default(1)->minValue(0),
 ```
@@ -438,7 +440,7 @@ NumberColumn::make('quantity')->decimals(2)->default(1)->minValue(0),
 
 ### Money
 
-`MoneyColumn` is a number column that formats a currency. `locale()` overrides the app locale. `decimals()` defaults to 2. `sum()` totals the footer.
+`MoneyColumn` is a number column that formats a currency, in the same locale as a number column. `decimals()` defaults to 2. `sum()` totals the footer.
 
 ```php
 MoneyColumn::make('total')->currency('USD')->sortable()->sum(),
@@ -846,6 +848,29 @@ Notebook::make([
 ```
 
 ![Schedule on the view page](docs/images/entry-notebook.png)
+
+## Translations
+
+The grid follows the application's locale. Every string it prints, in Blade, in the browser and in notifications, comes from `resources/lang/{locale}/grid.php` under the `filament-grid::grid` key. The package ships Arabic (`ar`), Chinese (`zh_CN`, `zh_TW`), Czech (`cs`), Dutch (`nl`), English (`en`), French (`fr`), German (`de`), Hebrew (`he`), Indonesian (`id`), Italian (`it`), Japanese (`ja`), Korean (`ko`), Persian (`fa`), Polish (`pl`), Portuguese (`pt`, `pt_BR`), Russian (`ru`), Spanish (`es`), Swahili (`sw`), Swedish (`sv`), Turkish (`tr`), Ukrainian (`uk`) and Vietnamese (`vi`).
+
+To change a string, or to add a locale, publish the files and edit your copy:
+
+```bash
+php artisan vendor:publish --tag=filament-grid-translations
+```
+
+They land in `lang/vendor/filament-grid`. Laravel merges your copy over the package's own, key by key, so keep only the strings you change. A key a locale has not translated shows in the app's fallback locale, then in English. Keep the `:placeholders`, and the `{1}` and `[2,*]` ranges of the pluralised lines.
+
+Labels you write are your application's strings. `label()` accepts a closure, so it can return `__('…')`. Like Filament's own components, columns, filters, record actions and bulk actions also take `translateLabel()`, which passes the label, written or generated from the name, through `__()`:
+
+```php
+TextColumn::make('unit_price')->translateLabel(), // __('Unit price')
+Filter::make('archived')->label(fn (): string => __('orders.filters.archived')),
+```
+
+Dates in the date picker use the column's `locale()`, which defaults to the app locale. Numbers and money use the column's `locale()`, then the grid's `defaultNumberLocale()`, then the app locale. See [Number](#number).
+
+A new locale is welcome as a pull request: copy `resources/lang/en` to `resources/lang/{locale}` and translate it. The test suite checks that a locale translates every key, adds none, keeps every placeholder, and resolves each plural form.
 
 ## Developing
 

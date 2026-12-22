@@ -41,6 +41,50 @@ const escapeSelector = (value) => (window.CSS && CSS.escape ? CSS.escape(String(
 
 const pad2 = (n) => String(Math.max(0, Math.floor(Number(n) || 0))).padStart(2, '0')
 
+const numberSeparators = new Map()
+
+const separatorsFor = (locale) => {
+  if (!locale) return { decimal: '.', group: ',' }
+
+  if (!numberSeparators.has(locale)) {
+    let decimal = '.'
+    let group = ','
+
+    try {
+      const parts = new Intl.NumberFormat(locale).formatToParts(1234567.8)
+      decimal = parts.find((part) => part.type === 'decimal')?.value ?? decimal
+      group = parts.find((part) => part.type === 'group')?.value ?? group
+    } catch (error) {
+      // Unknown locale: plain `1,234.5`.
+    }
+
+    numberSeparators.set(locale, { decimal, group })
+  }
+
+  return numberSeparators.get(locale)
+}
+
+// Mirrors NumberColumn::normalizeNumber(): `1234.5` always parses, and so does the locale's own decimal separator.
+const parseNumber = (value, locale) => {
+  if (typeof value === 'number') return value
+
+  const { decimal, group } = separatorsFor(locale)
+  let str = String(value ?? '')
+    .replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/\u066b/g, '.')
+    .replace(/[\s\u00a0\u202f'\u2019\u066c]/g, '')
+
+  if (decimal !== '.' && str.includes(decimal)) {
+    str = str.split('.').join('').split(group).join('').split(decimal).join('.')
+  } else {
+    str = str.split(',').join('')
+    if (group !== '.') str = str.split(group).join('')
+  }
+
+  return parseFloat(str)
+}
+
 const parseDateParts = (value) => {
   if (value === null || value === undefined || value === '') return null
 
@@ -1551,7 +1595,7 @@ export default function filamentGrid({ config, state = undefined }) {
       const raw = row.values?.[column.name]
 
       if (['number', 'money', 'progress'].includes(column.type) || column.align === 'end') {
-        const numeric = parseFloat(String(raw ?? '').replace(/,/g, ''))
+        const numeric = parseNumber(raw, column.format?.locale)
 
         if (Number.isFinite(numeric)) return numeric
       }
@@ -1657,7 +1701,7 @@ export default function filamentGrid({ config, state = undefined }) {
         if (!column.aggregate) continue
 
         const values = rows
-          .map((row) => parseFloat(String(row.values?.[column.name] ?? '').replace(/,/g, '')))
+          .map((row) => parseNumber(row.values?.[column.name], column.format?.locale))
           .filter((value) => Number.isFinite(value))
 
         if (!values.length) {
@@ -2130,7 +2174,11 @@ export default function filamentGrid({ config, state = undefined }) {
       this.closeDatePicker()
 
       if (!this.isDirty(edit)) {
-        if (edit.isNew) {
+        const row = this.findRow(edit.key)
+
+        // A new line that never validated is discarded. One that already autosaved
+        // is in the form state (the presented row has no __new) and must stay.
+        if (row?.__new) {
           this.removeRow(edit.key)
           if (this.isField) this.pushState()
         }
@@ -2195,6 +2243,7 @@ export default function filamentGrid({ config, state = undefined }) {
       if (keep && this.edit === edit) {
         // Saved, still editing: what was sent is the new baseline, so only later typing counts as dirty.
         edit.original = sent
+        edit.isNew = false
         edit.errors = {}
         edit.failedDraft = null
       } else if (this.edit === edit) {
@@ -3701,7 +3750,7 @@ export default function filamentGrid({ config, state = undefined }) {
       if (this.selectionCount > 0 && !this.selectAll) rows = rows.filter((row) => this.isSelected(row))
 
       const values = rows
-        .map((row) => parseFloat(String(this.cellValue(row, column) ?? '').replace(/,/g, '')))
+        .map((row) => parseNumber(this.cellValue(row, column), column.format?.locale))
         .filter((value) => Number.isFinite(value))
 
       if (!values.length) return column.aggregate === 'sum' ? 0 : null

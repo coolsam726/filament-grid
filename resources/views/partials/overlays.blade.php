@@ -150,12 +150,12 @@
                     <template x-if="datePickerColumn.date?.hasDate !== false">
                         <div>
                             <div class="fg-dp-header">
-                                <button type="button" class="fg-dp-nav" x-on:mousedown.prevent x-on:click.stop="stepDatePickerMonth(-1)" :aria-label="t.date_picker?.previous_month || 'Previous month'">
+                                <button type="button" class="fg-dp-nav" x-on:mousedown.prevent x-on:click.stop="stepDatePickerMonth(-1)" :aria-label="t.date_picker.previous_month">
                                     <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd"/></svg>
                                 </button>
                                 <select
                                     class="fg-dp-month"
-                                    :aria-label="t.date_picker?.month || 'Month'"
+                                    :aria-label="t.date_picker.month"
                                     :value="datePicker.viewMonth"
                                     x-on:change="setDatePickerMonth($event.target.value)"
                                 >
@@ -167,11 +167,11 @@
                                     type="number"
                                     inputmode="numeric"
                                     class="fg-dp-year"
-                                    :aria-label="t.date_picker?.year || 'Year'"
+                                    :aria-label="t.date_picker.year"
                                     :value="datePicker.viewYear"
                                     x-on:change="setDatePickerYear($event.target.value)"
                                 />
-                                <button type="button" class="fg-dp-nav" x-on:mousedown.prevent x-on:click.stop="stepDatePickerMonth(1)" :aria-label="t.date_picker?.next_month || 'Next month'">
+                                <button type="button" class="fg-dp-nav" x-on:mousedown.prevent x-on:click.stop="stepDatePickerMonth(1)" :aria-label="t.date_picker.next_month">
                                     <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
                                 </button>
                             </div>
@@ -217,7 +217,7 @@
                                 max="23"
                                 :step="datePickerColumn.date?.hoursStep || 1"
                                 class="fg-dp-time-input"
-                                :aria-label="t.date_picker?.hour || 'Hour'"
+                                :aria-label="t.date_picker.hour"
                                 :value="pad2(datePicker.hour)"
                                 x-on:change="setDatePickerTime('hour', $event.target.value)"
                             />
@@ -229,7 +229,7 @@
                                 max="59"
                                 :step="datePickerColumn.date?.minutesStep || 1"
                                 class="fg-dp-time-input"
-                                :aria-label="t.date_picker?.minute || 'Minute'"
+                                :aria-label="t.date_picker.minute"
                                 :value="pad2(datePicker.minute)"
                                 x-on:change="setDatePickerTime('minute', $event.target.value)"
                             />
@@ -243,7 +243,7 @@
                                         max="59"
                                         :step="datePickerColumn.date?.secondsStep || 1"
                                         class="fg-dp-time-input"
-                                        :aria-label="t.date_picker?.second || 'Second'"
+                                        :aria-label="t.date_picker.second"
                                         :value="pad2(datePicker.second)"
                                         x-on:change="setDatePickerTime('second', $event.target.value)"
                                     />
@@ -259,14 +259,14 @@
                             x-on:mousedown.prevent
                             x-on:click.stop="pickDateToday()"
                             :disabled="isTodayDisabledForPicker"
-                            x-text="datePickerColumn.date?.hasTime ? (t.date_picker?.now || 'Now') : (t.date_picker?.today || 'Today')"
+                            x-text="datePickerColumn.date?.hasTime ? t.date_picker.now : t.date_picker.today"
                         ></button>
                         <button
                             type="button"
                             class="fg-dp-action fg-dp-clear"
                             x-on:mousedown.prevent
                             x-on:click.stop="clearDatePicker()"
-                            x-text="t.date_picker?.clear || 'Clear'"
+                            x-text="t.date_picker.clear"
                         ></button>
                     </div>
                 </div>

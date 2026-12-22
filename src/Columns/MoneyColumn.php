@@ -10,8 +10,6 @@ class MoneyColumn extends NumberColumn
 {
     protected string $currency = 'USD';
 
-    protected ?string $locale = null;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -30,18 +28,6 @@ class MoneyColumn extends NumberColumn
         $this->currency = strtoupper($currency);
 
         return $this;
-    }
-
-    public function locale(?string $locale): static
-    {
-        $this->locale = $locale;
-
-        return $this;
-    }
-
-    protected function getLocale(): string
-    {
-        return $this->locale ?? str_replace('_', '-', app()->getLocale());
     }
 
     protected function renderState(mixed $state, Model $record): string

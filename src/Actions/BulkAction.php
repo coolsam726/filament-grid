@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Coolsam\FilamentGrid\Actions;
 
 use Closure;
+use Coolsam\FilamentGrid\Concerns\CanTranslateLabel;
 use Coolsam\FilamentGrid\Grid;
 use Filament\Notifications\Notification;
 use Filament\Support\Concerns\EvaluatesClosures;
@@ -17,6 +18,7 @@ use Illuminate\Support\Str;
  */
 class BulkAction
 {
+    use CanTranslateLabel;
     use EvaluatesClosures;
 
     protected string | Closure | null $label = null;
@@ -155,7 +157,7 @@ class BulkAction
 
     public function getLabel(): string
     {
-        return (string) ($this->evaluate($this->label) ?? Str::headline($this->name));
+        return $this->translateLabelIfNeeded((string) ($this->evaluate($this->label) ?? Str::headline($this->name)));
     }
 
     /**

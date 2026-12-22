@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Coolsam\FilamentGrid\Filters;
 
 use Closure;
+use Coolsam\FilamentGrid\Concerns\CanTranslateLabel;
 use Filament\Support\Concerns\EvaluatesClosures;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
@@ -15,6 +16,7 @@ use Illuminate\Support\Str;
  */
 class Filter
 {
+    use CanTranslateLabel;
     use EvaluatesClosures;
 
     protected string | Closure | null $label = null;
@@ -46,7 +48,7 @@ class Filter
 
     public function getLabel(): string
     {
-        return (string) ($this->evaluate($this->label) ?? Str::headline($this->name));
+        return $this->translateLabelIfNeeded((string) ($this->evaluate($this->label) ?? Str::headline($this->name)));
     }
 
     public function group(?string $group): static

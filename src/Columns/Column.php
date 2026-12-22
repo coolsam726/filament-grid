@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Coolsam\FilamentGrid\Columns;
 
 use Closure;
+use Coolsam\FilamentGrid\Concerns\CanTranslateLabel;
 use Coolsam\FilamentGrid\Enums\Aggregate;
 use Coolsam\FilamentGrid\Enums\DateInterval;
 use Coolsam\FilamentGrid\Grid;
@@ -15,6 +16,7 @@ use Illuminate\Support\Str;
 
 abstract class Column
 {
+    use CanTranslateLabel;
     use EvaluatesClosures;
 
     protected ?Grid $grid = null;
@@ -127,7 +129,7 @@ abstract class Column
 
     public function getLabel(): string
     {
-        return (string) ($this->evaluate($this->label) ?? Str::of($this->name)->afterLast('.')->snake(' ')->replace('_', ' ')->ucfirst());
+        return $this->translateLabelIfNeeded((string) ($this->evaluate($this->label) ?? Str::of($this->name)->afterLast('.')->snake(' ')->replace('_', ' ')->ucfirst()));
     }
 
     /**

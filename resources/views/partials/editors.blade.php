@@ -144,7 +144,7 @@
         <template x-for="tag in (edit.labels[column.name] || [])" :key="tag.value">
             <span class="fg-tag" :data-fg-tag-color="parseInt(tag.value, 10) % 8">
                 <span x-text="tag.label"></span>
-                <button type="button" tabindex="-1" class="fg-tag-remove" x-on:mousedown.prevent x-on:click.stop="removeTag(column, tag.value)" aria-label="Remove">&times;</button>
+                <button type="button" tabindex="-1" class="fg-tag-remove" x-on:mousedown.prevent x-on:click.stop="removeTag(column, tag.value)" :aria-label="t.remove">&times;</button>
             </span>
         </template>
         <input

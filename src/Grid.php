@@ -1033,9 +1033,27 @@ class Grid implements Htmlable
                 'heading' => $this->evaluate($this->emptyStateHeading) ?? __('filament-grid::grid.empty.heading'),
                 'description' => $this->evaluate($this->emptyStateDescription),
             ],
-            'translations' => trans('filament-grid::grid'),
+            'translations' => static::getClientTranslations(),
             ...$extra,
         ];
+    }
+
+    /**
+     * The browser reads keys straight from this array, so a key missing from the current locale
+     * falls back to the app's fallback locale, then to the English that ships with the package.
+     *
+     * @return array<string, mixed>
+     */
+    public static function getClientTranslations(): array
+    {
+        $translator = app('translator');
+        $layers = array_unique(['en', $translator->getFallback(), $translator->getLocale()]);
+
+        return array_replace_recursive(...array_map(function (string $locale) use ($translator): array {
+            $lines = $translator->get('filament-grid::grid', [], $locale, false);
+
+            return is_array($lines) ? $lines : [];
+        }, $layers));
     }
 
     public function toHtml(): string

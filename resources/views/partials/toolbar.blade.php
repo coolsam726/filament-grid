@@ -71,11 +71,11 @@
                 <span class="fg-facet-values">
                     <template x-for="(value, index) in chip.values" :key="index">
                         <span>
-                            <span x-show="index > 0" class="fg-facet-or" x-text="' or '"></span><span x-text="value"></span>
+                            <span x-show="index > 0" class="fg-facet-or" x-text="' ' + t.or + ' '"></span><span x-text="value"></span>
                         </span>
                     </template>
                 </span>
-                <button type="button" class="fg-facet-remove" x-on:click.stop="removeFacet(chip)" aria-label="Remove">&times;</button>
+                <button type="button" class="fg-facet-remove" x-on:click.stop="removeFacet(chip)" :aria-label="t.remove">&times;</button>
             </span>
         </template>
 
